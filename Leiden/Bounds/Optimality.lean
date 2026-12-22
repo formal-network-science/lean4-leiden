@@ -73,8 +73,8 @@ private theorem sum_together {R P : Partition V} (f : Finset V × Finset V → �
     exact hCD (P.eq_of_mem_parts hC hD (hSC hs) (hSD hs))
 
 open Classical in
-/-- **Lemma 13** (`lem:diff_partition`): the difference of quality of two partitions, by the pairs of
-communities of their intersection that are together in one of them. -/
+/-- **Lemma 13** (`lem:diff_partition`): the difference of quality of two partitions, by the pairs
+of communities of their intersection that are together in one of them. -/
 theorem lemma13 (G : Graph V) (γ : ℝ) (P₁ P₂ : Partition V) :
     G.quality γ P₂ - G.quality γ P₁ =
       1 / 2 * ∑ x ∈ (P₁ ⊓ P₂).parts ×ˢ (P₁ ⊓ P₂).parts with Together P₂ x.1 x.2 ∧ x.1 ≠ x.2,
@@ -172,9 +172,9 @@ private theorem sum_excess_nonneg {R P : Partition V} (h : R ≤ P) (hP : Unifor
   exact sub_nonneg.2 (uniformlyDense_iff.1 hP C hC S (mem_filter.1 hS).2)
 
 /-- The bound in its general form: when `E(u, v) ≤ w ‖u‖ ‖v‖` for all pairs of distinct nodes, and
-`0 ≤ γ ≤ w`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition `P`
-by at most `1 - γ / w` times the weight of the edges between the communities of `P`. The proof does
-not use that `Pstar` is optimal. -/
+`0 ≤ γ ≤ w`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition
+`P` by at most `1 - γ / w` times the weight of the edges between the communities of `P`. The proof
+does not use that `Pstar` is optimal. -/
 theorem bound_general {w : ℝ} (hγ : 0 ≤ γ) (hw : 0 < w) (hγw : γ ≤ w)
     (hG : ∀ u v, u ≠ v → G.weight s(u, v) ≤ w * (G.size u * G.size v)) {P Pstar : Partition V}
     (hP : UniformlyDense G γ P) :
@@ -226,10 +226,10 @@ private theorem weight_unweighted_le (H : SimpleGraph V) [DecidableRel H.Adj] (e
   change (if e ∈ H.edgeSet then (1 : ℝ) else 0) ≤ 1
   split_ifs <;> norm_num
 
-/-- **Theorem 14** (`thm:bound_external_edges`): in an unweighted graph, for `0 < γ ≤ 1`, the quality
-of an optimal partition exceeds that of a uniformly `γ`-dense partition by at most `1 - γ` times the
-number of edges between its communities. The paper does not state the hypothesis `γ ≤ 1`, without
-which the bound fails (`bound_fails`). -/
+/-- **Theorem 14** (`thm:bound_external_edges`): in an unweighted graph, for `0 < γ ≤ 1`, the
+quality of an optimal partition exceeds that of a uniformly `γ`-dense partition by at most `1 - γ`
+times the number of edges between its communities. The paper does not state the hypothesis `γ ≤ 1`,
+without which the bound fails (`bound_fails`). -/
 theorem theorem14 (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ) (hγ1 : γ ≤ 1)
     {P Pstar : Partition V} (hP : UniformlyDense (unweighted H) γ P)
     (_hopt : IsOptimal (unweighted H) γ Pstar) :
@@ -239,9 +239,10 @@ theorem theorem14 (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ) (hγ1 
     simpa [unweighted, cpm] using weight_unweighted_le H s(u, v)) hP
   rwa [div_one] at this
 
-/-- **The bound fails for `γ > 1`** (`bound-fails`): one edge, `γ = 2`, and the partition into single
-nodes, which is optimal. -/
-theorem bound_fails : ∃ P : Partition (Fin 2), UniformlyDense (unweighted (⊤ : SimpleGraph (Fin 2))) 2 P ∧
+/-- **The bound fails for `γ > 1`** (`bound-fails`): one edge, `γ = 2`, and the partition into
+single nodes, which is optimal. -/
+theorem bound_fails : ∃ P : Partition (Fin 2),
+    UniformlyDense (unweighted (⊤ : SimpleGraph (Fin 2))) 2 P ∧
     IsOptimal (unweighted (⊤ : SimpleGraph (Fin 2))) 2 P ∧
     ¬ (unweighted (⊤ : SimpleGraph (Fin 2))).quality 2 P -
         (unweighted (⊤ : SimpleGraph (Fin 2))).quality 2 P ≤
@@ -313,7 +314,8 @@ theorem bound_modularity (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ)
         (γ / (2 * #H.edgeFinset)) Pstar -
       (modularity (unweighted H).weight (unweighted H).weight_nonneg).quality
         (γ / (2 * #H.edgeFinset)) P ≤
-      (1 - γ / (2 * #H.edgeFinset)) * (1 / 2 * ∑ x ∈ P.parts.offDiag, (unweighted H).edges x.1 x.2) := by
+      (1 - γ / (2 * #H.edgeFinset)) *
+        (1 / 2 * ∑ x ∈ P.parts.offDiag, (unweighted H).edges x.1 x.2) := by
   have hm : (0 : ℝ) < 2 * #H.edgeFinset := hγ.trans_le hγm
   have hG : ∀ u v, u ≠ v →
       (modularity (unweighted H).weight (unweighted H).weight_nonneg).weight s(u, v) ≤
@@ -339,7 +341,8 @@ theorem bound_modularity (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ)
       exact mul_nonneg (Graph.size_nonneg _ _) (Graph.size_nonneg _ _)
     · rw [h] at h1 h2 ⊢
       exact one_le_mul_of_one_le_of_one_le h1 h2
-  have := bound_general (div_nonneg hγ.le hm.le) one_pos ((div_le_one hm).2 hγm) hG (Pstar := Pstar) hP
+  have := bound_general (Pstar := Pstar) (div_nonneg hγ.le hm.le) one_pos
+    ((div_le_one hm).2 hγm) hG hP
   rw [div_one] at this
   exact this
 
@@ -378,8 +381,8 @@ private theorem edges_self_le (H : SimpleGraph V) [DecidableRel H.Adj] (C : Fins
   rw [Nat.cast_choose_two]
   linarith
 
-/-- **The trivial bound** (`trivial-bound`): no partition of an unweighted graph with `m` edges has a
-quality above `(1 - γ) m`. -/
+/-- **The trivial bound** (`trivial-bound`): no partition of an unweighted graph with `m` edges has
+a quality above `(1 - γ) m`. -/
 theorem trivial_bound (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ) (hγ1 : γ ≤ 1)
     (P : Partition V) : (unweighted H).quality γ P ≤ (1 - γ) * #H.edgeFinset := by
   have h1 : (unweighted H).quality γ P ≤ (1 - γ) * ∑ C ∈ P.parts, (unweighted H).edges C C := by
@@ -393,24 +396,32 @@ theorem trivial_bound (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ) (h
   exact le_add_of_nonneg_right (mul_nonneg (by norm_num)
     (sum_nonneg fun x _ => Graph.edges_nonneg _ _ _))
 
-/-- **The bound against the trivial one** (`bound-missing-links`): the bound of Theorem 14 is the
-trivial bound `(1 - γ) m` less `γ` times the number of missing links inside the communities. -/
+/-- **The bound against the trivial one** (`bound-missing-links`): for every partition, its quality
+plus the difference that Theorem 14 allows is the trivial bound `(1 - γ) m` less `γ` times the
+number of missing links inside the communities. -/
+theorem bound_eq_missing_links (H : SimpleGraph V) [DecidableRel H.Adj] (γ : ℝ) (P : Partition V) :
+    (unweighted H).quality γ P +
+        (1 - γ) * (1 / 2 * ∑ x ∈ P.parts.offDiag, (unweighted H).edges x.1 x.2) =
+      (1 - γ) * #H.edgeFinset -
+        γ * ∑ C ∈ P.parts, (((#C).choose 2 : ℕ) - (unweighted H).edges C C) := by
+  have h2 : (unweighted H).quality γ P = ∑ C ∈ P.parts, (unweighted H).edges C C -
+      γ * ∑ C ∈ P.parts, (((#C).choose 2 : ℕ) : ℝ) := by
+    rw [unweighted, quality_cpm, sum_sub_distrib, mul_sum]
+  rw [sum_sub_distrib, card_edgeFinset_eq H P, h2]
+  ring
+
+/-- The bound of Theorem 14 in terms of the missing links (`bound-missing-links`). -/
 theorem bound_missing_links (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ) (hγ1 : γ ≤ 1)
     {P Pstar : Partition V} (hP : UniformlyDense (unweighted H) γ P)
     (hopt : IsOptimal (unweighted H) γ Pstar) :
     (unweighted H).quality γ Pstar ≤ (1 - γ) * #H.edgeFinset -
       γ * ∑ C ∈ P.parts, (((#C).choose 2 : ℕ) - (unweighted H).edges C C) := by
-  have h1 := theorem14 H hγ hγ1 hP hopt
-  have h2 : (unweighted H).quality γ P = ∑ C ∈ P.parts, (unweighted H).edges C C -
-      γ * ∑ C ∈ P.parts, (((#C).choose 2 : ℕ) : ℝ) := by
-    rw [unweighted, quality_cpm, sum_sub_distrib, mul_sum]
-  have h3 := card_edgeFinset_eq H P
-  rw [sum_sub_distrib, h3]
-  linarith
+  rw [← bound_eq_missing_links]
+  exact sub_le_iff_le_add'.1 (theorem14 H hγ hγ1 hP hopt)
 
 /-- **The bound for asymptotically stable partitions** (`bound-stable`). -/
-theorem bound_asymptoticallyStable (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ) (hγ1 : γ ≤ 1)
-    {P Pstar : Partition V} (hP : AsymptoticallyStable (unweighted H) γ P)
+theorem bound_asymptoticallyStable (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ)
+    (hγ1 : γ ≤ 1) {P Pstar : Partition V} (hP : AsymptoticallyStable (unweighted H) γ P)
     (hopt : IsOptimal (unweighted H) γ Pstar) :
     (unweighted H).quality γ Pstar - (unweighted H).quality γ P ≤
       (1 - γ) * (1 / 2 * ∑ x ∈ P.parts.offDiag, (unweighted H).edges x.1 x.2) := by

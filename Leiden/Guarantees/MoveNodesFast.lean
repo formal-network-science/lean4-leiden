@@ -40,7 +40,8 @@ theorem mem_bestCommunities {P : Partition V} {v : V} {C : Finset V} :
       ∀ D ∈ insert ∅ P.parts, G.delta γ P {v} D ≤ G.delta γ P {v} C := by
   simp [bestCommunities]
 
-theorem bestCommunities_nonempty (P : Partition V) (v : V) : (bestCommunities G γ P v).Nonempty := by
+theorem bestCommunities_nonempty (P : Partition V) (v : V) :
+    (bestCommunities G γ P v).Nonempty := by
   obtain ⟨C, hC, h⟩ := exists_max_image (insert ∅ P.parts) (fun C => G.delta γ P {v} C)
     (insert_nonempty _ _)
   exact ⟨C, mem_bestCommunities.2 ⟨hC, h⟩⟩
@@ -346,8 +347,10 @@ theorem queue_invariant (hγ : 0 < γ) {P P' : Partition V} {l Q : List V} (hl :
           exact hw
         · exact Or.inr (Or.inr ih)
 
-/-- **Lemma 2** (`lem:move_nodes_fast1`): at any point of `MoveNodesFast`, a node `v` is in the queue,
-or is alone in its community, or has an edge to the rest of its community. -/
+/-- **Lemma 2** (`lem:move_nodes_fast1`): at any point of `MoveNodesFast`, a node `v` is in the
+queue, or is alone in its community, or has an edge to the rest of its community. The paper does not
+state that the nodes have positive sizes: a node of size `0`, such as an isolated node for
+modularity, has no gain in leaving a community. -/
 theorem lemma2 (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) {P P' : Partition V}
     {l Q : List V} (hl : l ∈ orders univ)
     (h : Relation.ReflTransGen (FastStep G γ) (P, l) (P', Q)) (v : V) :
@@ -364,11 +367,11 @@ theorem lemma2 (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) {P P' : Partition V}
   · exact absurd h (hpos v).ne'
 
 /-- The invariant behind Lemma 3: at any point of `MoveNodesFast`, of two nodes alone in their
-communities, one is in the queue or they cannot be merged with a gain. In the paper's words, take the
-last evaluation after which both are alone. If it moved one of them, then to the empty community,
-rather than to the other one. If it moved another node `u` out of the community `{u, v}`, then `v` is
-in the queue: as a neighbour of `u`, or by Lemma 2. The first case includes a move of `v` out of
-`{v, w}`, which leaves both alone at once. -/
+communities, one is in the queue or they cannot be merged with a gain. In the paper's words, take
+the last evaluation after which both are alone. If it moved one of them, then to the empty
+community, rather than to the other one. If it moved another node `u` out of the community `{u, v}`,
+then `v` is in the queue: as a neighbour of `u`, or by Lemma 2. The first case includes a move of
+`v` out of `{v, w}`, which leaves both alone at once. -/
 theorem singleton_invariant (hγ : 0 < γ) {P P' : Partition V} {l Q : List V} (hl : l ∈ orders univ)
     (h : Relation.ReflTransGen (FastStep G γ) (P, l) (P', Q)) {v w : V} (hvw : v ≠ w)
     (hv : {v} ∈ P'.parts) (hw : {w} ∈ P'.parts) : v ∈ Q ∨ w ∈ Q ∨ G.excess γ {v} {w} ≤ 0 := by
@@ -476,8 +479,12 @@ theorem singleton_invariant (hγ : 0 < γ) {P P' : Partition V} {l Q : List V} (
       · exact Or.inl hv
       · exact Or.inr (Or.inr hv)
 
-/-- **Lemma 3** (`lem:move_nodes_fast2`): in the partition returned by `MoveNodesFast`, two communities
-of one node each cannot be merged with a gain. -/
+/-- **Lemma 3** (`lem:move_nodes_fast2`): in the partition returned by `MoveNodesFast`, two
+communities of one node each cannot be merged with a gain.
+
+Departure from the paper: the paper uses Lemma 2, which needs nodes of positive size. The proof
+(`singleton_invariant`) uses instead the invariant behind Lemma 2 for nodes of any size
+(`queue_invariant`), so that Lemma 3 and Theorem 4 also hold with isolated nodes for modularity. -/
 theorem lemma3 (hγ : 0 < γ) {P P' : Partition V} (h : MoveNodesFast G γ P P')
     {C D : Finset V} (hC : C ∈ P'.parts) (hD : D ∈ P'.parts) (hC1 : #C = 1) (hD1 : #D = 1) :
     G.delta γ P' C D = G.delta γ P' D C ∧ G.delta γ P' C D ≤ 0 := by

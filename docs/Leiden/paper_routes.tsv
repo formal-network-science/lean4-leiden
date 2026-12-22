@@ -2,7 +2,7 @@
 # The rows of the numbered results come from route_check.py extract. The other rows were written by
 # hand from the TeX source: equations, and claims made in running text, with labels of our own, each
 # named in the docstring of its Lean result. proved = 1 when the paper argues for the claim, 0 when it
-# states it without an argument.
+# states it without an argument. cor:uniform is a label of our own too: Corollary 12 has none.
 eq:CPM	equation	1	
 quality-aggregate	text (App. A)	0	
 disconnected-gain	text (App. A)	0	
@@ -18,6 +18,7 @@ fast-first-visit	text (Sec. III)	0
 merge-likely	text (Sec. III)	0	
 split-gain	text (Sec. IV.A)	0	
 split-tie	text (Sec. IV.A)	0	
+split-missed	text (Sec. IV.A)	0	
 example-benefits	example (App. B)	1	
 example-louvain	example (App. B)	1	
 louvain-disconnected	text (Sec. II.A, App. B)	1	example-louvain
@@ -37,6 +38,7 @@ reach-any	text (App. C)	0
 thm:optimal_seq	theorem	1	
 greedy-non-decreasing	text (App. C)	0	
 greedy-unreachable	example (App. C)	1	
+non-decreasing-not-greedy	text (App. C)	0	thm:optimal_seq,greedy-unreachable
 subset-optimal-not-optimal	example (App. D)	0	greedy-unreachable
 greedy-modularity	text (App. C)	0	
 uniform-density-edges	equation (App. D)	0	
@@ -53,9 +55,11 @@ optimal-subset-optimal	text (App. D)	0
 lem:move_nodes_fast1	lemma	1	
 lem:move_nodes_fast2	lemma	1	lem:move_nodes_fast1
 fast-not-optimal	text (App. D.1)	0	
+iteration-not-optimal	table (Table 1)	0	
 thm:gamma_separation	theorem	1	lem:move_nodes_fast2
 thm:gamma_connectedness	theorem	1	
 leiden-connected	text (Sec. III.A)	1	thm:gamma_connectedness,connected-ordinary
+isolated-disconnected	text (Sec. III.A)	0	
 strict-improvement	text (App. D.2)	1	
 thm:subpartition_gamma_density	theorem	1	strict-improvement
 thm:node_optimality	theorem	1	strict-improvement
@@ -70,8 +74,8 @@ leiden-stops	text (App. D.3)	0
 leiden-converges	text (Sec. III.A, App. D.3)	1	lem:convergence,thm:subset_optimality
 def:intersection	definition	0	
 not-together	text (App. E)	1	
-lem:diff_partition	lemma	1	not-together
-thm:bound_external_edges	theorem	1	lem:diff_partition
+lem:diff_partition	lemma	1	
+thm:bound_external_edges	theorem	1	lem:diff_partition,not-together
 bound-fails	text (App. E)	0	
 eq:bound_weighted	equation	0	
 bound-modularity	equation (App. E)	0	

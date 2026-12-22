@@ -24,16 +24,17 @@ imports only Lean and Mathlib.
   self-loops of `v`) and a size `‖v‖ ≥ 0` for each node, positive for a node with an edge to another
   one. The size is `1` for the Constant Potts Model (`cpm`, `unweighted`), the degree for modularity
   (`modularity`, with the resolution `γ / 2m`), and the size of the community in an aggregate graph.
-  All results are for this common form.
-- A partition is a `Finpartition` of the set of all nodes. Mathlib's `⊥` is the partition into single
-  nodes. `P.part v` is the community of `v`.
+  The guarantees and Theorem 1 are for this common form; the examples and Theorem 14 are for the
+  Constant Potts Model.
+- A partition is a `Finpartition` of the set of all nodes. Mathlib's `⊥` is the partition into
+  single nodes. `P.part v` is the community of `v`.
 - `G.edges C D` is `E(C, D)`, where an edge inside `C ∩ D` counts once; `G.setSize C` is `‖C‖`.
   `G.quality γ P` is `H(G, P)`, and `G.delta γ P S D` is `ΔH_P(S ↦ D)`; `D = ∅` is the empty
   community.
 - `MoveNodes`, `MoveNodesFast`, `MergeNodesSubset`, `RefinePartition`, `LouvainIteration` and
   `LeidenIteration` relate the input of each function of the pseudo-code to each output that some
-  order of the visits and some random choices give. The nodes of an aggregate graph are the communities
-  of the partition; `flatten` is `flat*`.
+  order of the visits and some random choices give. The nodes of an aggregate graph are the
+  communities of the partition; `flatten` is `flat*`.
 - `leidenLaw G γ θ P P'` is the probability that an iteration from `P` returns `P'`: orders and ties
   are uniformly random, and the mergers of the refinement phase follow the probabilities of the
   pseudo-code with the parameter `θ`.
@@ -41,26 +42,39 @@ imports only Lean and Mathlib.
 ## The statements
 
 - `quality_cpm`, `quality_modularity`, `quality_aggregate_bot`: `H` is the Constant Potts Model for
-  sizes `1`; for degrees it is `m` times Newman and Girvan's modularity plus the constant `γ / 2` (the
-  paper writes the factor as `2m`); aggregation keeps it.
-- `theorem1`: an optimal partition can be reached from single nodes by moves of single nodes that never
-  decrease the quality. `greedy_example`: not always by greedy moves, on the graph of Fig. C.1.
-- `louvain_separated`, `louvain_nodeOptimal`: the guarantees of the Louvain algorithm.
+  sizes `1`; for degrees it is `m` times Newman and Girvan's modularity plus the constant `γ / 2`
+  (the paper writes the factor as `2m`); aggregation keeps it.
+- `theorem1`: an optimal partition `P*` of `n` nodes can be reached from single nodes by `n - |P*|`
+  moves of single nodes that never decrease the quality. `greedy_example`: not always by greedy
+  moves. On the graph of Fig. C.1 none of them reaches the optimal partition, and when no node can
+  be moved with a gain any more, they are at the partition of Fig. C.1(a).
+- `louvain_separated`, `louvain_nodeOptimal`: each iteration of the Louvain algorithm returns a
+  partition of which no two communities can be merged with a gain, and when an iteration keeps the
+  partition, no node can be moved with a gain.
   `louvain_disconnected`, `louvain_badlyConnected`: on the graph of Appendix B it returns a
   disconnected community, and on a variant of it a connected one held together by an edge as weak as
   one wants.
 - `theorem4`, `theorem5`, `leiden_isConnected`: each iteration of the Leiden algorithm returns
-  `γ`-separated, `γ`-connected and connected communities. `theorem6`, `theorem7`: when an iteration
-  keeps the partition, it is subpartition `γ`-dense and node optimal. `lemma8`: the iterations are
-  eventually constant. `theorem11`, `corollary12`: the partitions that no iteration ever changes are
-  the subset optimal ones, and they are uniformly `γ`-dense. `exists_leidenIteration`: an iteration has
-  an output.
+  `γ`-separated, `γ`-connected and connected communities. Separation and connectivity assume
+  `γ > 0`, as the paper does throughout. Connectivity also assumes that every node has a positive
+  size, which the paper does not state: for modularity, an isolated node has size `0` and may be
+  left in a community of others. `theorem6`, `theorem7`: when an iteration keeps the partition, it
+  is subpartition `γ`-dense and node optimal. `lemma8`: the iterations are eventually constant.
+  `theorem11`, `corollary12`: the asymptotically stable partitions are the subset optimal ones, and
+  they are uniformly `γ`-dense. Here a partition is asymptotically stable when no sequence of
+  iterations from it, whatever its random choices, ever changes it. `exists_leidenIteration`: an
+  iteration has an output.
 - `leidenLaw_ne_zero_iff`, `sum_leidenLaw`: the probabilities are those of the possible outputs, and
   add up to `1`: an iteration stops with probability one. `exists_isLeidenProcess`,
-  `leiden_converges`: the successive partitions, as a random process, are almost surely constant from
-  some iteration on, at a subset optimal partition.
-- `theorem14`: the bound on the quality of an optimal partition, for `0 < γ ≤ 1`. The paper does not
-  state `γ ≤ 1`; for one edge and `γ = 2` the bound fails. -/
+  `leiden_converges`: the successive partitions, as a random process, are almost surely constant
+  from some iteration on, at a subset optimal partition.
+- `theorem14`: the quality of an optimal partition of an unweighted graph exceeds that of a
+  uniformly `γ`-dense partition by at most `1 - γ` times the number of edges between the communities
+  of the latter, for `0 < γ ≤ 1`. The paper does not state `γ ≤ 1`; for one edge and `γ = 2` the
+  bound fails.
+
+The other numbered results (Lemmas 2, 3, 9, 10 and 13), the claims of the paper's text and the
+bounds for weighted graphs and for modularity are in the library, `Leiden/`. -/
 
 @[expose] public section
 
@@ -228,8 +242,8 @@ def MoveStep (G : Graph V) (γ : ℝ) (v : V) (P P' : Partition V) : Prop :=
   ∃ C ∈ bestCommunities G γ P v,
     0 < G.delta γ P {v} C ∧ P' = move P {v} C ∨ ¬ 0 < G.delta γ P {v} C ∧ P' = P
 
-/-- `MoveNodes(G, P)`, the local moving phase of the Louvain algorithm: all nodes are visited, in any
-order, again and again until a round does not increase the quality. -/
+/-- `MoveNodes(G, P)`, the local moving phase of the Louvain algorithm: all nodes are visited, in
+any order, again and again until a round does not increase the quality. -/
 inductive MoveNodes (G : Graph V) (γ : ℝ) : Partition V → Partition V → Prop
   | stop {P P' : Partition V} {l : List V} (hl : l ∈ orders univ)
       (h : visit (MoveStep G γ) l P P') (hq : ¬ G.quality γ P < G.quality γ P') :
@@ -256,8 +270,8 @@ inductive FastStep (G : Graph V) (γ : ℝ) : Partition V × List V → Partitio
       (hN : N ∈ orders (toVisit G v C Q)) :
       FastStep G γ (P, v :: Q) (Leiden.move P {v} C, Q ++ N)
 
-/-- `MoveNodesFast(G, P)`, the local moving phase of the Leiden algorithm: from a queue of all nodes,
-in any order, nodes are evaluated until the queue is empty. -/
+/-- `MoveNodesFast(G, P)`, the local moving phase of the Leiden algorithm: from a queue of all
+nodes, in any order, nodes are evaluated until the queue is empty. -/
 def MoveNodesFast (G : Graph V) (γ : ℝ) (P P' : Partition V) : Prop :=
   ∃ l ∈ orders (univ : Finset V), Relation.ReflTransGen (FastStep G γ) (P, l) (P', [])
 
@@ -301,8 +315,8 @@ inductive LouvainIteration (γ : ℝ) : ∀ {V : Type u} [Fintype V] [DecidableE
       {Q : Partition P₁.parts} (h : MoveNodes G γ P P₁) (hdone : #P₁.parts ≠ Fintype.card V)
       (hQ : LouvainIteration γ (G.aggregate P₁) ⊥ Q) : LouvainIteration γ G P (flatten P₁ Q)
 
-/-- `Leiden(G, P)`: one iteration of the Leiden algorithm from the partition `P`. The aggregate graph
-is made of the refined partition `R`, and it starts from the partition that was refined. -/
+/-- `Leiden(G, P)`: one iteration of the Leiden algorithm from the partition `P`. The aggregate
+graph is made of the refined partition `R`, and it starts from the partition that was refined. -/
 inductive LeidenIteration (γ : ℝ) : ∀ {V : Type u} [Fintype V] [DecidableEq V],
     Graph V → Partition V → Partition V → Prop
   | done {V : Type u} [Fintype V] [DecidableEq V] {G : Graph V} {P P' : Partition V}
@@ -417,8 +431,8 @@ def NodeOptimal (G : Graph V) (γ : ℝ) (P : Partition V) : Prop :=
 def UniformlyDense (G : Graph V) (γ : ℝ) (P : Partition V) : Prop :=
   ∀ C ∈ P.parts, ∀ S ⊆ C, G.delta γ P S ∅ ≤ 0
 
-/-- Subset optimality: no subset of a community can be moved to another or to an empty community with
-a gain. -/
+/-- Subset optimality: no subset of a community can be moved to another or to an empty community
+with a gain. -/
 def SubsetOptimal (G : Graph V) (γ : ℝ) (P : Partition V) : Prop :=
   ∀ C ∈ P.parts, ∀ S ⊆ C, ∀ D ∈ insert ∅ P.parts, G.delta γ P S D ≤ 0
 
@@ -452,8 +466,8 @@ def IsGreedySequence (G : Graph V) (γ : ℝ) (P : ℕ → Partition V) (τ : �
 /-- The successive partitions of the iterated Leiden algorithm from `P₀`: the first is `P₀`, and
 given the partitions so far, the next one is drawn with the probabilities `leidenLaw` of an
 iteration from the last one. -/
-structure IsLeidenProcess {Ω : Type*} [MeasurableSpace Ω] (G : Graph V) (γ θ : ℝ) (P₀ : Partition V) (μ : MeasureTheory.Measure Ω)
-    (X : ℕ → Ω → Partition V) : Prop where
+structure IsLeidenProcess {Ω : Type*} [MeasurableSpace Ω] (G : Graph V) (γ θ : ℝ)
+    (P₀ : Partition V) (μ : MeasureTheory.Measure Ω) (X : ℕ → Ω → Partition V) : Prop where
   measurable : ∀ t P, MeasurableSet {ω | X t ω = P}
   zero : ∀ ω, X 0 ω = P₀
   succ : ∀ (t : ℕ) (p : ℕ → Partition V), μ {ω | ∀ s ≤ t + 1, X s ω = p s} =
@@ -521,16 +535,16 @@ theorem quality_cpm (w : Sym2 V → ℝ) (hw : ∀ e, 0 ≤ w e) (γ : ℝ) (P :
     (cpm w hw).quality γ P = ∑ C ∈ P.parts, ((cpm w hw).edges C C - γ * ((#C).choose 2 : ℕ)) := by
   sorry
 
-/-- **Modularity** (`eq:modularity`): with degrees as sizes and the resolution `γ / 2m`, the quality is
-`m` times the modularity plus the constant `γ / 2`. -/
+/-- **Modularity** (`eq:modularity`): with degrees as sizes and the resolution `γ / 2m`, the quality
+is `m` times the modularity plus the constant `γ / 2`. -/
 theorem quality_modularity (w : Sym2 V → ℝ) (hw : ∀ e, 0 ≤ w e) (hm : 0 < totalWeight w) (γ : ℝ)
     (P : Partition V) :
     (modularity w hw).quality (γ / (2 * totalWeight w)) P =
       totalWeight w * newmanModularity w hw γ P + γ / 2 := by
   sorry
 
-/-- **Aggregation keeps the quality** (`quality-aggregate`): a partition of a graph and the partition
-of its aggregate graph into single nodes have the same quality. -/
+/-- **Aggregation keeps the quality** (`quality-aggregate`): a partition of a graph and the
+partition of its aggregate graph into single nodes have the same quality. -/
 theorem quality_aggregate_bot (G : Graph V) (γ : ℝ) (P : Partition V) :
     (G.aggregate P).quality γ ⊥ = G.quality γ P := by
   sorry
@@ -545,8 +559,8 @@ theorem theorem1 {Pstar : Partition V} (h : IsOptimal G γ Pstar) :
       ∀ t < Fintype.card V - #Pstar.parts, G.quality γ (X t) ≤ G.quality γ (X (t + 1)) := by
   sorry
 
-/-- **An optimal partition that no greedy move sequence reaches** (`greedy-unreachable`): from single
-nodes, a greedy move sequence that cannot be continued with a gain ends in the partition of
+/-- **An optimal partition that no greedy move sequence reaches** (`greedy-unreachable`): from
+single nodes, a greedy move sequence that cannot be continued with a gain ends in the partition of
 Fig. C.1(a), and none reaches the optimal partition of Fig. C.1(b). -/
 theorem greedy_example : IsOptimal greedyGraph 1 greedyOptimum ∧
     ∀ (X : ℕ → Partition (Fin 8)) (τ : ℕ), X 0 = ⊥ → IsGreedySequence greedyGraph 1 X τ →
@@ -602,8 +616,9 @@ theorem theorem5 {P P' : Partition V} (h : LeidenIteration γ G P P') :
     ∀ C ∈ P'.parts, ConnectedSet G γ C := by
   sorry
 
-/-- **The communities found by the Leiden algorithm are connected** (`leiden-connected`), whatever the
-partition it starts from. -/
+/-- **The communities found by the Leiden algorithm are connected** (`leiden-connected`), whatever
+the partition it starts from, when every node has a positive size: for modularity, when no node is
+isolated. -/
 theorem leiden_isConnected (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) {P P' : Partition V}
     (h : LeidenIteration γ G P P') : ∀ C ∈ P'.parts, IsConnected G C := by
   sorry
@@ -620,14 +635,14 @@ theorem theorem7 {P : Partition V} (h : LeidenIteration γ G P P) :
     NodeOptimal G γ P := by
   sorry
 
-/-- **Lemma 8** (`lem:convergence`): the partitions of a sequence of iterations of the Leiden algorithm
-are the same from some iteration on. -/
+/-- **Lemma 8** (`lem:convergence`): the partitions of a sequence of iterations of the Leiden
+algorithm are the same from some iteration on. -/
 theorem lemma8 {X : ℕ → Partition V} (hX : ∀ t, LeidenIteration γ G (X t) (X (t + 1))) :
     ∃ τ, ∀ t ≥ τ, X t = X τ := by
   sorry
 
-/-- **Theorem 11** (`thm:subset_optimality`): a partition is asymptotically stable if and only if it is
-subset optimal. -/
+/-- **Theorem 11** (`thm:subset_optimality`): a partition is asymptotically stable if and only if it
+is subset optimal. -/
 theorem theorem11 {P : Partition V} :
     AsymptoticallyStable G γ P ↔ SubsetOptimal G γ P := by
   sorry
@@ -667,10 +682,10 @@ theorem leiden_converges {Ω : Type*} [MeasurableSpace Ω] {P₀ : Partition V}
 
 /-! ### The bound on optimality -/
 
-/-- **Theorem 14** (`thm:bound_external_edges`): in an unweighted graph, for `0 < γ ≤ 1`, the quality
-of an optimal partition exceeds that of a uniformly `γ`-dense partition by at most `1 - γ` times the
-number of edges between its communities. The paper does not state the hypothesis `γ ≤ 1`, without
-which the bound fails. -/
+/-- **Theorem 14** (`thm:bound_external_edges`): in an unweighted graph, for `0 < γ ≤ 1`, the
+quality of an optimal partition exceeds that of a uniformly `γ`-dense partition by at most `1 - γ`
+times the number of edges between its communities. The paper does not state the hypothesis `γ ≤ 1`,
+without which the bound fails. -/
 theorem theorem14 (H : SimpleGraph V) [DecidableRel H.Adj] (hγ : 0 < γ) (hγ1 : γ ≤ 1)
     {P Pstar : Partition V} (hP : UniformlyDense (unweighted H) γ P)
     (hopt : IsOptimal (unweighted H) γ Pstar) :

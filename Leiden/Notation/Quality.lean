@@ -114,8 +114,8 @@ theorem sum_setSize_parts (G : Graph V) (P : Partition V) :
   rw [P.biUnion_parts] at h
   exact h.symm
 
-/-- **Modularity** (`eq:modularity`): with degrees as sizes and the resolution `γ / 2m`, the quality is
-`m` times the modularity plus the constant `γ / 2`. (The paper gives the factor as `2m`.) -/
+/-- **Modularity** (`eq:modularity`): with degrees as sizes and the resolution `γ / 2m`, the quality
+is `m` times the modularity plus the constant `γ / 2`. (The paper gives the factor as `2m`.) -/
 theorem quality_modularity (w : Sym2 V → ℝ) (hw : ∀ e, 0 ≤ w e) (hm : 0 < totalWeight w) (γ : ℝ)
     (P : Partition V) :
     (modularity w hw).quality (γ / (2 * totalWeight w)) P =
@@ -265,80 +265,121 @@ theorem quality_eq_of_le (γ : ℝ) {R P : Partition V} (h : R ≤ P) :
   conv_lhs => rw [← biUnion_filter_subset h hC]
   exact G.setQuality_biUnion γ (R.disjoint.subset (coe_subset.2 (filter_subset _ _)))
 
+/-- The edges of `G` inside the communities of `P`. -/
+def communityGraph (P : Partition V) : SimpleGraph V where
+  Adj u v := G.toSimpleGraph.Adj u v ∧ P.part u = P.part v
+  symm.symm _ _ h := ⟨h.1.symm, h.2.symm⟩
+
 open Classical in
 /-- The partition of the nodes into the connected components of the communities of `P`. -/
 def splitComponents (P : Partition V) : Partition V :=
-  partitionBy (SimpleGraph.connectedComponentMk (V := V)
-    { Adj := fun u v => G.toSimpleGraph.Adj u v ∧ P.part u = P.part v
-      symm.symm := fun _ _ h => ⟨h.1.symm, h.2.symm⟩ })
+  partitionBy (G.communityGraph P).connectedComponentMk
 
-/-- **Splitting the communities into their connected components** (`split-components`) gives connected
-communities, and increases the quality if one of them was disconnected. -/
+theorem mem_part_splitComponents {P : Partition V} {u v : V} :
+    u ∈ (G.splitComponents P).part v ↔ (G.communityGraph P).Reachable u v := by
+  classical
+  rw [splitComponents, mem_part_partitionBy]
+  exact SimpleGraph.ConnectedComponent.eq
+
+theorem splitComponents_le (P : Partition V) : G.splitComponents P ≤ P := by
+  intro A hA
+  obtain ⟨v, hv⟩ := (G.splitComponents P).nonempty_of_mem_parts hA
+  refine ⟨P.part v, part_mem' P v, fun u hu => ?_⟩
+  rw [← part_eq hA hv, mem_part_splitComponents] at hu
+  rw [mem_part_iff]
+  clear hv
+  obtain ⟨p⟩ := hu
+  induction p with
+  | nil => rfl
+  | cons h _ ih => exact h.2.trans ih
+
+theorem isConnected_of_mem_splitComponents {P : Partition V} {A : Finset V}
+    (hA : A ∈ (G.splitComponents P).parts) : IsConnected G A := by
+  obtain ⟨v, hv⟩ := (G.splitComponents P).nonempty_of_mem_parts hA
+  have h1 : (A : Set V) = ((G.communityGraph P).connectedComponentMk v).supp := by
+    ext u
+    rw [← part_eq hA hv, mem_coe, mem_part_splitComponents,
+      SimpleGraph.ConnectedComponent.mem_supp_iff, SimpleGraph.ConnectedComponent.eq]
+  rw [IsConnected, h1]
+  exact (((G.communityGraph P).connectedComponentMk v).connected_toSimpleGraph).mono
+    (SimpleGraph.comap_monotone _ fun _ _ (h : (G.communityGraph P).Adj _ _) => h.1)
+
+/-- A partition into connected communities is its own partition into connected components. -/
+theorem splitComponents_eq_self {P : Partition V} (h : ∀ C ∈ P.parts, IsConnected G C) :
+    G.splitComponents P = P := by
+  refine eq_of_parts_subset fun A hA => ?_
+  obtain ⟨v, hv⟩ := (G.splitComponents P).nonempty_of_mem_parts hA
+  obtain ⟨C, hC, hAC⟩ := G.splitComponents_le P hA
+  convert hC
+  refine subset_antisymm hAC fun u hu => ?_
+  rw [← part_eq hA hv, mem_part_splitComponents]
+  exact ((h C hC).preconnected ⟨u, hu⟩ ⟨v, hAC hv⟩).map
+    (⟨Subtype.val, fun {a b} hab => ⟨hab, by rw [part_eq hC a.2, part_eq hC b.2]⟩⟩ :
+      G.toSimpleGraph.induce (C : Set V) →g G.communityGraph P)
+
+/-- Splitting a connected component `A` off its community `C` leaves the components as they are. -/
+theorem splitComponents_move {P : Partition V} {A C : Finset V}
+    (hA : A ∈ (G.splitComponents P).parts) (hC : C ∈ P.parts) (hAC : A ⊆ C) :
+    G.splitComponents (Leiden.move P A ∅) = G.splitComponents P := by
+  have hne := (G.splitComponents P).nonempty_of_mem_parts hA
+  -- the ends of an edge inside a community of `P` are in the same component
+  have hadj : ∀ {u v}, (G.communityGraph P).Adj u v → u ∈ A → v ∈ A := fun {u v} h hu => by
+    rw [← part_eq hA hu, mem_part_splitComponents]
+    exact h.symm.reachable
+  have hin : ∀ {v}, v ∈ A → (Leiden.move P A ∅).part v = A := fun hv =>
+    part_eq ((mem_parts_move (by simpa using hne)).2 (Or.inl (union_empty A).symm)) hv
+  have hout : ∀ {v}, v ∉ A → (Leiden.move P A ∅).part v = P.part v \ A := fun {v} hv =>
+    part_eq ((mem_parts_move (by simpa using hne)).2 (Or.inr ⟨P.part v, part_mem' P v,
+      fun h => hv (by simpa using h (mem_part_self' P v)), by rw [union_empty]⟩))
+      (mem_sdiff.2 ⟨mem_part_self' P v, hv⟩)
+  have key : G.communityGraph (Leiden.move P A ∅) = G.communityGraph P := by
+    ext u v
+    refine and_congr_right fun huv => ⟨fun h => ?_, fun h => ?_⟩
+    · by_cases hu : u ∈ A <;> by_cases hv : v ∈ A
+      · rw [part_eq hC (hAC hu), part_eq hC (hAC hv)]
+      · rw [hin hu, hout hv] at h
+        exact absurd (h ▸ mem_sdiff.2 ⟨mem_part_self' P v, hv⟩) hv
+      · rw [hout hu, hin hv] at h
+        exact absurd (h ▸ mem_sdiff.2 ⟨mem_part_self' P u, hu⟩) hu
+      · rw [hout hu, hout hv] at h
+        exact mem_part_iff.1 (mem_sdiff.1 (h ▸ mem_sdiff.2 ⟨mem_part_self' P u, hu⟩)).1
+    · by_cases hu : u ∈ A
+      · rw [hin hu, hin (hadj ⟨huv, h⟩ hu)]
+      · rw [hout hu, hout fun hv => hu (hadj ⟨huv.symm, h.symm⟩ hv), h]
+  rw [splitComponents, splitComponents, key]
+
+/-- **Splitting the communities into their connected components** (`split-components`) gives
+connected communities, and increases the quality if one of them was disconnected: each component
+that is split off a disconnected community is a gain. -/
 theorem quality_lt_splitComponents (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) (P : Partition V) :
     (∀ C ∈ (G.splitComponents P).parts, IsConnected G C) ∧
       ((∃ C ∈ P.parts, ¬ IsConnected G C) →
         G.quality γ P < G.quality γ (G.splitComponents P)) := by
-  classical
-  set K : SimpleGraph V :=
-    { Adj := fun u v => G.toSimpleGraph.Adj u v ∧ P.part u = P.part v
-      symm.symm := fun _ _ h => ⟨h.1.symm, h.2.symm⟩ } with hK
-  have hpart : ∀ u v, u ∈ (G.splitComponents P).part v ↔ K.Reachable u v := fun u v => by
-    rw [splitComponents, mem_part_partitionBy]
-    exact SimpleGraph.ConnectedComponent.eq
-  have hle : G.splitComponents P ≤ P := by
-    intro A hA
-    obtain ⟨v, hv⟩ := (G.splitComponents P).nonempty_of_mem_parts hA
-    refine ⟨P.part v, part_mem' P v, fun u hu => ?_⟩
-    rw [← part_eq hA hv, hpart] at hu
-    rw [mem_part_iff]
-    clear hv
-    obtain ⟨p⟩ := hu
-    induction p with
-    | nil => rfl
-    | cons h _ ih => exact h.2.trans ih
-  have hconn : ∀ C ∈ (G.splitComponents P).parts, IsConnected G C := by
-    intro A hA
-    obtain ⟨v, hv⟩ := (G.splitComponents P).nonempty_of_mem_parts hA
-    have h1 : (A : Set V) = (K.connectedComponentMk v).supp := by
-      ext u
-      rw [← part_eq hA hv, mem_coe, hpart, SimpleGraph.ConnectedComponent.mem_supp_iff,
-        SimpleGraph.ConnectedComponent.eq]
-    rw [IsConnected, h1]
-    exact ((K.connectedComponentMk v).connected_toSimpleGraph).mono
-      (SimpleGraph.comap_monotone _ fun _ _ (h : K.Adj _ _) => h.1)
-  refine ⟨hconn, ?_⟩
+  refine ⟨fun C hC => G.isConnected_of_mem_splitComponents hC, ?_⟩
+  induction P using (Finite.wellFounded_of_trans_of_irrefl
+    fun P Q : Partition V => G.quality γ Q < G.quality γ P).induction with | _ P ih
   rintro ⟨C, hC, hCn⟩
-  have hneg : ∀ D ∈ P.parts, ∀ x ∈ ((G.splitComponents P).parts.filter (· ⊆ D)).offDiag,
-      G.excess γ x.1 x.2 < 0 := by
-    rintro D hD ⟨A, B⟩ hx
-    simp only [mem_offDiag, mem_filter] at hx
-    obtain ⟨⟨hA, hAD⟩, ⟨hB, hBD⟩, hAB⟩ := hx
-    have hE : G.edges A B = 0 := by
-      refine G.edges_eq_zero_of_not_adj (disjoint_of_ne _ hA hB hAB) fun u hu v hv huv => hAB ?_
-      have h1 : K.Adj u v := ⟨huv, by rw [part_eq hD (hAD hu), part_eq hD (hBD hv)]⟩
-      have h2 := (hpart u v).2 h1.reachable
-      rw [part_eq hB hv] at h2
-      exact (G.splitComponents P).eq_of_mem_parts hA hB hu h2
-    have := mul_pos hγ (mul_pos
-      (G.setSize_pos hpos ((G.splitComponents P).nonempty_of_mem_parts hA))
-      (G.setSize_pos hpos ((G.splitComponents P).nonempty_of_mem_parts hB)))
-    rw [excess, hE]
-    linarith
-  have hsum : ∑ D ∈ P.parts, ∑ x ∈ ((G.splitComponents P).parts.filter (· ⊆ D)).offDiag,
-      G.excess γ x.1 x.2 < 0 := by
-    refine sum_neg' (fun D hD => sum_nonpos fun x hx => (hneg D hD x hx).le)
-      ⟨C, hC, sum_neg (hneg C hC) ?_⟩
-    by_contra h
-    have hu := biUnion_filter_subset hle hC
-    obtain ⟨v, hv⟩ := P.nonempty_of_mem_parts hC
-    obtain ⟨A, hA, -⟩ := mem_biUnion.1 (hu.symm ▸ hv)
-    have h1 : (G.splitComponents P).parts.filter (· ⊆ C) = {A} :=
-      eq_singleton_iff_unique_mem.2 ⟨hA, fun B hB => by_contra fun hBA =>
-        h ⟨(B, A), mem_offDiag.2 ⟨hB, hA, hBA⟩⟩⟩
-    rw [h1, singleton_biUnion, id] at hu
-    exact hCn (hu ▸ hconn A (mem_filter.1 hA).1)
-  rw [G.quality_eq_of_le γ hle]
-  linarith
+  obtain ⟨v, hv⟩ := P.nonempty_of_mem_parts hC
+  set A := (G.splitComponents P).part v with hAdef
+  have hA : A ∈ (G.splitComponents P).parts := part_mem' _ v
+  have hAv : v ∈ A := mem_part_self' _ v
+  have hAC : A ⊆ C := part_eq hC hv ▸ subset_part_of_le (G.splitComponents_le P) hA hAv
+  have hAne : (C \ A).Nonempty := sdiff_nonempty.2 fun h =>
+    hCn (subset_antisymm hAC h ▸ G.isConnected_of_mem_splitComponents hA)
+  have hE : G.edges A (C \ A) = 0 := by
+    refine G.edges_eq_zero_of_not_adj disjoint_sdiff fun u hu w hw huw => (mem_sdiff.1 hw).2 ?_
+    have h1 : (G.communityGraph P).Adj w u :=
+      ⟨huw.symm, by rw [part_eq hC (mem_sdiff.1 hw).1, part_eq hC (hAC hu)]⟩
+    rw [← part_eq hA hu, mem_part_splitComponents]
+    exact h1.reachable
+  have h1 : G.quality γ P < G.quality γ (Leiden.move P A ∅) :=
+    sub_pos.1 (G.delta_pos_of_disconnected hpos hγ hC ⟨v, hAv⟩ hAne disjoint_sdiff
+      (union_sdiff_of_subset hAC) hE).1
+  rw [← G.splitComponents_move hA hC hAC]
+  by_cases h : ∃ D ∈ (Leiden.move P A ∅).parts, ¬ IsConnected G D
+  · exact h1.trans (ih _ h1 h)
+  · push Not at h
+    rwa [G.splitComponents_eq_self h]
 
 end Graph
 

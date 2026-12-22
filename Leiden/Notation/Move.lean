@@ -4,9 +4,9 @@ public import Leiden.Notation.Edges
 
 /-! # Moving a set of nodes
 
-The communities of `move P S D` (`mem_parts_move`), and the change `ΔH_P(S ↦ D)` of the quality when a
-part `S` of a community `C` moves to another community or to the empty community `D`:
-`[E(S, D) - γ ‖S‖ ‖D‖] - [E(S, C - S) - γ ‖S‖ ‖C - S‖]` (`Graph.delta_eq`). -/
+The communities of `move P S D` (`mem_parts_move`), and the change `ΔH_P(S ↦ D)` of the quality when
+a part `S` of a community `C` moves to another community or to the empty community `D`: `[E(S, D) -
+γ ‖S‖ ‖D‖] - [E(S, C - S) - γ ‖S‖ ‖C - S‖]` (`Graph.delta_eq`). -/
 
 @[expose] public section
 
@@ -22,6 +22,16 @@ variable {V : Type u} [Fintype V] [DecidableEq V]
 
 theorem Partition.ext_parts {P Q : Partition V} (h : ∀ A, A ∈ P.parts ↔ A ∈ Q.parts) : P = Q :=
   Finpartition.ext (Finset.ext h)
+
+theorem mem_part_iff {P : Partition V} {u v : V} : u ∈ P.part v ↔ P.part u = P.part v :=
+  P.mem_part_iff_part_eq_part (mem_univ u) (mem_univ v)
+
+theorem part_mem' (P : Partition V) (v : V) : P.part v ∈ P.parts := P.part_mem.2 (mem_univ v)
+
+theorem mem_part_self' (P : Partition V) (v : V) : v ∈ P.part v := P.mem_part_self.2 (mem_univ v)
+
+theorem part_eq {P : Partition V} {C : Finset V} {v : V} (hC : C ∈ P.parts) (h : v ∈ C) :
+    P.part v = C := P.part_eq_of_mem hC h
 
 theorem disjoint_of_ne (P : Partition V) {C D : Finset V} (hC : C ∈ P.parts) (hD : D ∈ P.parts)
     (h : C ≠ D) : Disjoint C D := P.disjoint hC hD h
@@ -107,7 +117,8 @@ theorem sum_parts_move (f : Finset V → ℝ) (hf : f ∅ = 0) {P : Partition V}
   obtain ⟨s, hs⟩ := hS'
   have h1 : S ∪ D ∉ ((P.parts.erase C).erase D) ∪ ({C \ S} : Finset (Finset V)).erase ∅ := by
     simp only [mem_union, mem_erase, mem_singleton, not_or, not_and]
-    refine ⟨fun _ h2 h3 => h2 (P.eq_of_mem_parts h3 hC (mem_union_left _ hs) (hS hs)), fun _ h => ?_⟩
+    refine ⟨fun _ h2 h3 => h2 (P.eq_of_mem_parts h3 hC (mem_union_left _ hs) (hS hs)),
+      fun _ h => ?_⟩
     have := h ▸ mem_union_left D hs
     exact (mem_sdiff.1 this).2 hs
   have h2 : Disjoint ((P.parts.erase C).erase D) (({C \ S} : Finset (Finset V)).erase ∅) := by
@@ -128,6 +139,28 @@ theorem sum_parts_move (f : Finset V → ℝ) (hf : f ∅ = 0) {P : Partition V}
   rw [parts_move hC hS ⟨s, hs⟩ hD hDC, sum_insert h1, sum_union h2, h3]
   linarith
 
+/-- The number of communities after the move of a node: one less when the node was alone and joins
+another one, and otherwise at least as many. -/
+theorem card_parts_move {P : Partition V} {v : V} {D : Finset V} (hD : D ∈ insert ∅ P.parts)
+    (hDv : D ≠ P.part v) : #(move P {v} D).parts + (if D = ∅ then 0 else 1) =
+      #P.parts + if P.part v = {v} then 0 else 1 := by
+  have hv := singleton_subset_iff.2 (mem_part_self' P v)
+  have hcard : ∀ R : Partition V, ∑ A ∈ R.parts, (if A = ∅ then 0 else 1 : ℝ) = #R.parts :=
+    fun R => by
+      rw [sum_congr rfl fun A hA => ite_eq_right (R.ne_empty hA), sum_const, nsmul_eq_mul, mul_one]
+  have h := sum_parts_move (fun A => if A = ∅ then 0 else 1) (ite_eq_left rfl) (part_mem' P v) hv hD
+    hDv
+  have h1 : P.part v \ {v} = ∅ ↔ P.part v = {v} := by
+    rw [sdiff_eq_empty_iff_subset]
+    exact ⟨fun h => subset_antisymm h hv, fun h => h.subset⟩
+  simp only [hcard, h1, ite_eq_right (P.ne_empty (part_mem' P v)),
+    ite_eq_right ((singleton_nonempty v).mono (subset_union_left (s₂ := D))).ne_empty] at h
+  have h2 : ((#(move P {v} D).parts + (if D = ∅ then 0 else 1) : ℕ) : ℝ) =
+      ((#P.parts + if P.part v = {v} then 0 else 1 : ℕ) : ℝ) := by
+    push_cast
+    linarith
+  exact_mod_cast h2
+
 namespace Graph
 
 variable (G : Graph V) (γ : ℝ)
@@ -138,7 +171,8 @@ theorem delta_self {P : Partition V} {C S : Finset V} (hC : C ∈ P.parts) (hS :
 theorem delta_empty_left {P : Partition V} {D : Finset V} (hD : D ∈ insert ∅ P.parts) :
     G.delta γ P ∅ D = 0 := by rw [delta, move_empty_left hD, sub_self]
 
-/-- `ΔH_P(S ↦ D)` for a part `S` of the community `C` and another community, or the empty one, `D`. -/
+/-- `ΔH_P(S ↦ D)` for a part `S` of the community `C` and another community, or the empty one, `D`.
+-/
 theorem delta_eq {P : Partition V} {C S D : Finset V} (hC : C ∈ P.parts) (hS : S ⊆ C)
     (hD : D ∈ insert ∅ P.parts) (hDC : D ≠ C) :
     G.delta γ P S D = G.excess γ S D - G.excess γ S (C \ S) := by

@@ -1,0 +1,36 @@
+{
+  "challenge_module": "Leiden.Challenge",
+  "solution_module": "Leiden.Solution",
+  "theorem_names": [
+    "LeidenChallenge.quality_cpm",
+    "LeidenChallenge.quality_modularity",
+    "LeidenChallenge.quality_aggregate_bot",
+    "LeidenChallenge.theorem1",
+    "LeidenChallenge.greedy_example",
+    "LeidenChallenge.louvain_separated",
+    "LeidenChallenge.louvain_nodeOptimal",
+    "LeidenChallenge.louvain_disconnected",
+    "LeidenChallenge.louvain_badlyConnected",
+    "LeidenChallenge.exists_leidenIteration",
+    "LeidenChallenge.theorem4",
+    "LeidenChallenge.theorem5",
+    "LeidenChallenge.leiden_isConnected",
+    "LeidenChallenge.theorem6",
+    "LeidenChallenge.theorem7",
+    "LeidenChallenge.lemma8",
+    "LeidenChallenge.theorem11",
+    "LeidenChallenge.corollary12",
+    "LeidenChallenge.leidenLaw_ne_zero_iff",
+    "LeidenChallenge.sum_leidenLaw",
+    "LeidenChallenge.exists_isLeidenProcess",
+    "LeidenChallenge.leiden_converges",
+    "LeidenChallenge.theorem14"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

@@ -184,8 +184,8 @@ def MoveStep (G : Graph V) (γ : ℝ) (v : V) (P P' : Partition V) : Prop :=
   ∃ C ∈ bestCommunities G γ P v,
     0 < G.delta γ P {v} C ∧ P' = move P {v} C ∨ ¬ 0 < G.delta γ P {v} C ∧ P' = P
 
-/-- `MoveNodes(G, P)`, the local moving phase of the Louvain algorithm: all nodes are visited, in any
-order, again and again until a round does not increase the quality. -/
+/-- `MoveNodes(G, P)`, the local moving phase of the Louvain algorithm: all nodes are visited, in
+any order, again and again until a round does not increase the quality. -/
 inductive MoveNodes (G : Graph V) (γ : ℝ) : Partition V → Partition V → Prop
   | stop {P P' : Partition V} {l : List V} (hl : l ∈ orders univ)
       (h : visit (MoveStep G γ) l P P') (hq : ¬ G.quality γ P < G.quality γ P') :
@@ -212,8 +212,8 @@ inductive FastStep (G : Graph V) (γ : ℝ) : Partition V × List V → Partitio
       (hN : N ∈ orders (toVisit G v C Q)) :
       FastStep G γ (P, v :: Q) (Leiden.move P {v} C, Q ++ N)
 
-/-- `MoveNodesFast(G, P)`, the local moving phase of the Leiden algorithm: from a queue of all nodes,
-in any order, nodes are evaluated until the queue is empty. -/
+/-- `MoveNodesFast(G, P)`, the local moving phase of the Leiden algorithm: from a queue of all
+nodes, in any order, nodes are evaluated until the queue is empty. -/
 def MoveNodesFast (G : Graph V) (γ : ℝ) (P P' : Partition V) : Prop :=
   ∃ l ∈ orders (univ : Finset V), Relation.ReflTransGen (FastStep G γ) (P, l) (P', [])
 
@@ -257,8 +257,8 @@ inductive LouvainIteration (γ : ℝ) : ∀ {V : Type u} [Fintype V] [DecidableE
       {Q : Partition P₁.parts} (h : MoveNodes G γ P P₁) (hdone : #P₁.parts ≠ Fintype.card V)
       (hQ : LouvainIteration γ (G.aggregate P₁) ⊥ Q) : LouvainIteration γ G P (flatten P₁ Q)
 
-/-- `Leiden(G, P)`: one iteration of the Leiden algorithm from the partition `P`. The aggregate graph
-is made of the refined partition `R`, and it starts from the partition that was refined. -/
+/-- `Leiden(G, P)`: one iteration of the Leiden algorithm from the partition `P`. The aggregate
+graph is made of the refined partition `R`, and it starts from the partition that was refined. -/
 inductive LeidenIteration (γ : ℝ) : ∀ {V : Type u} [Fintype V] [DecidableEq V],
     Graph V → Partition V → Partition V → Prop
   | done {V : Type u} [Fintype V] [DecidableEq V] {G : Graph V} {P P' : Partition V}
@@ -373,8 +373,8 @@ def NodeOptimal (G : Graph V) (γ : ℝ) (P : Partition V) : Prop :=
 def UniformlyDense (G : Graph V) (γ : ℝ) (P : Partition V) : Prop :=
   ∀ C ∈ P.parts, ∀ S ⊆ C, G.delta γ P S ∅ ≤ 0
 
-/-- Subset optimality: no subset of a community can be moved to another or to an empty community with
-a gain. -/
+/-- Subset optimality: no subset of a community can be moved to another or to an empty community
+with a gain. -/
 def SubsetOptimal (G : Graph V) (γ : ℝ) (P : Partition V) : Prop :=
   ∀ C ∈ P.parts, ∀ S ⊆ C, ∀ D ∈ insert ∅ P.parts, G.delta γ P S D ≤ 0
 
@@ -408,8 +408,8 @@ def IsGreedySequence (G : Graph V) (γ : ℝ) (P : ℕ → Partition V) (τ : �
 /-- The successive partitions of the iterated Leiden algorithm from `P₀`: the first is `P₀`, and
 given the partitions so far, the next one is drawn with the probabilities `leidenLaw` of an
 iteration from the last one. -/
-structure IsLeidenProcess {Ω : Type*} [MeasurableSpace Ω] (G : Graph V) (γ θ : ℝ) (P₀ : Partition V) (μ : MeasureTheory.Measure Ω)
-    (X : ℕ → Ω → Partition V) : Prop where
+structure IsLeidenProcess {Ω : Type*} [MeasurableSpace Ω] (G : Graph V) (γ θ : ℝ)
+    (P₀ : Partition V) (μ : MeasureTheory.Measure Ω) (X : ℕ → Ω → Partition V) : Prop where
   measurable : ∀ t P, MeasurableSet {ω | X t ω = P}
   zero : ∀ ω, X 0 ω = P₀
   succ : ∀ (t : ℕ) (p : ℕ → Partition V), μ {ω | ∀ s ≤ t + 1, X s ω = p s} =

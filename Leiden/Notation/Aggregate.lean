@@ -22,16 +22,6 @@ namespace Leiden
 
 variable {V : Type u} [Fintype V] [DecidableEq V]
 
-theorem mem_part_iff {P : Partition V} {u v : V} : u ∈ P.part v ↔ P.part u = P.part v :=
-  P.mem_part_iff_part_eq_part (mem_univ u) (mem_univ v)
-
-theorem part_mem' (P : Partition V) (v : V) : P.part v ∈ P.parts := P.part_mem.2 (mem_univ v)
-
-theorem mem_part_self' (P : Partition V) (v : V) : v ∈ P.part v := P.mem_part_self.2 (mem_univ v)
-
-theorem part_eq {P : Partition V} {C : Finset V} {v : V} (hC : C ∈ P.parts) (h : v ∈ C) :
-    P.part v = C := P.part_eq_of_mem hC h
-
 /-- Two partitions are equal when the same nodes are together in both. -/
 theorem partition_ext {P Q : Partition V}
     (h : ∀ u v, P.part u = P.part v ↔ Q.part u = Q.part v) : P = Q := by
@@ -210,8 +200,8 @@ theorem subset_part_of_le (h : R ≤ P) {A : Finset V} (hA : A ∈ R.parts) {v :
   obtain ⟨C, hC, hAC⟩ := h hA
   exact part_eq hC (hAC hv) ▸ hAC
 
-theorem subset_iff_eq_part (h : R ≤ P) {A C : Finset V} (hA : A ∈ R.parts) (hC : C ∈ P.parts) {v : V}
-    (hv : v ∈ A) : A ⊆ C ↔ P.part v = C :=
+theorem subset_iff_eq_part (h : R ≤ P) {A C : Finset V} (hA : A ∈ R.parts) (hC : C ∈ P.parts)
+    {v : V} (hv : v ∈ A) : A ⊆ C ↔ P.part v = C :=
   ⟨fun h' => part_eq hC (h' hv), fun h' => h' ▸ subset_part_of_le h hA hv⟩
 
 /-- Flattening the partition `maintain R P` gives back `P`. -/
@@ -300,8 +290,8 @@ theorem quality_flatten (Q : Partition R.parts) :
   exact sum_congr rfl fun 𝒞 _ => (setQuality_aggregate G γ R 𝒞).symm
 
 /-- **The property `H(G, P) = H(G', P')`** (`quality-aggregate`), which Appendix A asks of a quality
-function: a partition has the same quality in the graph as the partition into single nodes has in the
-aggregate graph. -/
+function: a partition has the same quality in the graph as the partition into single nodes has in
+the aggregate graph. -/
 theorem quality_aggregate_bot : (G.aggregate R).quality γ ⊥ = G.quality γ R := by
   rw [← quality_flatten, flatten_bot]
 

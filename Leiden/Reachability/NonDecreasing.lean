@@ -83,17 +83,10 @@ private theorem Growing.move {P Q : Partition V} {C T : Finset V} (h : Growing P
   · have hd : Disjoint D ({v} ∪ T) := (disjoint_of_ne P hDP hC hDC).mono_right hsub
     exact (hD D hDP hDC).imp (fun h => hkeep D h hd) fun h u hu =>
       hkeep _ (h u hu) (hd.mono_left (singleton_subset_iff.2 hu))
-  · have hcard : ∀ R : Partition V, ∑ A ∈ R.parts, (if A = ∅ then 0 else 1 : ℝ) = #R.parts :=
-      fun R => by
-        rw [sum_congr rfl fun A hA => ite_eq_right (R.ne_empty hA), sum_const, nsmul_eq_mul,
-          mul_one]
-    have h := sum_parts_move (fun A => if A = ∅ then 0 else 1) (ite_eq_left rfl) hvQ Subset.rfl
-      (mem_insert_of_mem hT) fun e => hvT (e ▸ mem_singleton_self v)
-    simp only [hcard, ite_eq_right (Q.ne_empty hvQ), ite_eq_right (Q.ne_empty hT),
-      ite_eq_right hne.ne_empty, sdiff_eq_empty_iff_subset.2 (Subset.refl ({v} : Finset V)),
-      ite_true] at h
-    have h' : (#(Leiden.move Q {v} T).parts : ℝ) + 1 = #Q.parts := by linarith
-    exact_mod_cast h'
+  · have hv' : Q.part v = {v} := part_eq hvQ (mem_singleton_self v)
+    have h := card_parts_move (v := v) (mem_insert_of_mem hT) (hv' ▸ fun e =>
+      hvT (e ▸ mem_singleton_self v))
+    rwa [ite_eq_right (Q.ne_empty hT), ite_eq_left hv', add_zero] at h
 
 /-- From a partition on the way to `P`, the partition `P` is reached in as many moves as there are
 communities to lose, each move adding to the growing set a node that `r` allows. -/

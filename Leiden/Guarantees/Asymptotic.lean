@@ -1,6 +1,7 @@
 module
 
 public import Leiden.Guarantees.StableIteration
+public import Leiden.Notation.Induce
 public import Leiden.Reachability.NonDecreasing
 
 /-! # The asymptotic guarantees (Appendix D.3)
@@ -22,8 +23,8 @@ namespace Leiden
 
 variable {V : Type u} [Fintype V] [DecidableEq V] {G : Graph V} {γ : ℝ}
 
-/-- **Lemma 8** (`lem:convergence`): the partitions of a sequence of iterations of the Leiden algorithm
-are the same from some iteration on. -/
+/-- **Lemma 8** (`lem:convergence`): the partitions of a sequence of iterations of the Leiden
+algorithm are the same from some iteration on. -/
 theorem lemma8 {X : ℕ → Partition V} (hX : ∀ t, LeidenIteration γ G (X t) (X (t + 1))) :
     ∃ τ, ∀ t ≥ τ, X t = X τ := by
   -- a partition that has been left is never met again
@@ -63,14 +64,6 @@ def NonOptimalSubset (G : Graph V) (γ : ℝ) (P : Partition V) (S : Finset V) :
 def MinimalNonOptimalSubset (G : Graph V) (γ : ℝ) (P : Partition V) (S : Finset V) : Prop :=
   NonOptimalSubset G γ P S ∧ ∀ S' ⊂ S, ¬ NonOptimalSubset G γ P S'
 
-/-- The subgraph induced by a set of nodes. -/
-def Graph.induce (G : Graph V) (S : Finset V) : Graph S where
-  weight e := G.weight (e.map Subtype.val)
-  size v := G.size v
-  weight_nonneg _ := G.weight_nonneg _
-  size_nonneg _ := G.size_nonneg _
-  size_pos_of_edge u v huv h := G.size_pos_of_edge u v (fun e => huv (Subtype.ext e)) h
-
 theorem NonOptimalSubset.nonempty {P : Partition V} {S : Finset V} (h : NonOptimalSubset G γ P S) :
     S.Nonempty := by
   obtain ⟨_, D, hD, h⟩ := h
@@ -78,9 +71,9 @@ theorem NonOptimalSubset.nonempty {P : Partition V} {S : Finset V} (h : NonOptim
   rintro rfl
   exact h.ne' (G.delta_empty_left γ hD)
 
-/-- The parts of a minimal non-optimal subset `S` satisfy `E(S₁, S - S₁) ≥ γ ‖S₁‖ ‖S - S₁‖`. If a part
-`S₁` did not, then, neither `S₁` nor `S₂ = S - S₁` being non-optimal, adding their two inequalities
-for the community `D` where `S` would move with a gain would contradict this gain. -/
+/-- The parts of a minimal non-optimal subset `S` satisfy `E(S₁, S - S₁) ≥ γ ‖S₁‖ ‖S - S₁‖`. If a
+part `S₁` did not, then, neither `S₁` nor `S₂ = S - S₁` being non-optimal, adding their two
+inequalities for the community `D` where `S` would move with a gain would contradict this gain. -/
 theorem MinimalNonOptimalSubset.excess_nonneg {P : Partition V} {S : Finset V}
     (h : MinimalNonOptimalSubset G γ P S) {S₁ : Finset V} (hS₁ : S₁ ⊆ S) :
     0 ≤ G.excess γ S₁ (S \ S₁) := by
@@ -136,12 +129,7 @@ theorem MinimalNonOptimalSubset.excess_nonneg {P : Partition V} {S : Finset V}
 
 section Induce
 
-variable (G : Graph V) (γ : ℝ) {S : Finset V}
-
-theorem Graph.excess_induce {A B : Finset S} (h : Disjoint A B) :
-    (G.induce S).excess γ A B = G.excess γ (A.map (.subtype _)) (B.map (.subtype _)) := by
-  rw [Graph.excess_eq_sum _ _ h, G.excess_eq_sum γ (by simpa using h)]
-  simp [Graph.induce]
+variable (γ : ℝ)
 
 /-- In a graph all of whose splits satisfy `E(A, V - A) ≥ γ ‖A‖ ‖V - A‖`, the partition into one
 community is optimal: splitting off the communities of another partition loses quality. -/
@@ -182,8 +170,8 @@ theorem isOptimal_of_excess_nonneg {W : Type u} [Fintype W] [DecidableEq W] {H :
 
 end Induce
 
-/-- **Lemma 9** (`lem:minimal_non_optimal_subset`): for a minimal non-optimal subset `S`, the partition
-`{S}` of the subgraph induced by `S` is optimal. -/
+/-- **Lemma 9** (`lem:minimal_non_optimal_subset`): for a minimal non-optimal subset `S`, the
+partition `{S}` of the subgraph induced by `S` is optimal. -/
 theorem lemma9 {P : Partition V} {S : Finset V} (h : MinimalNonOptimalSubset G γ P S) :
     ∀ Q : Partition S, Q.parts = {univ} → IsOptimal (G.induce S) γ Q := by
   intro Q hQ
@@ -191,7 +179,7 @@ theorem lemma9 {P : Partition V} {S : Finset V} (h : MinimalNonOptimalSubset G �
   have hA : A.map (.subtype _) ⊆ S := fun x hx => by
     obtain ⟨y, _, rfl⟩ := mem_map.1 hx
     exact y.2
-  rw [G.excess_induce γ disjoint_sdiff]
+  rw [G.excess_induce γ]
   convert h.excess_nonneg hA using 2
   ext x
   simp only [mem_map, mem_sdiff, mem_univ, true_and, Function.Embedding.subtype_apply]
@@ -201,78 +189,146 @@ theorem lemma9 {P : Partition V} {S : Finset V} (h : MinimalNonOptimalSubset G �
   · rintro ⟨hx, h'⟩
     exact ⟨⟨x, hx⟩, fun hy => h' ⟨_, hy, rfl⟩, rfl⟩
 
-/-- When the partition of the subgraph induced by `S` into one community is optimal, the splits of `S`
-satisfy `E(R, S - R) ≥ γ ‖R‖ ‖S - R‖`, as in the proof of Theorem 1. -/
-theorem excess_nonneg_of_isOptimal_induce {S : Finset V}
-    (h : ∀ Q : Partition S, Q.parts = {univ} → IsOptimal (G.induce S) γ Q) {R : Finset V}
-    (hR : R ⊆ S) : 0 ≤ G.excess γ R (S \ R) := by
-  rcases R.eq_empty_or_nonempty with rfl | ⟨x, hx⟩
-  · simp
-  have hne : (univ : Finset S) ≠ ∅ := ne_empty_iff_nonempty.2 ⟨⟨x, hR hx⟩, mem_univ _⟩
-  let Q : Partition S := Finpartition.indiscrete hne
-  have hQ : Q.parts = {univ} := Finpartition.indiscrete_parts hne
-  have hd := (h Q hQ).subsetOptimal.uniformlyDense univ (by simp [hQ]) (R.subtype (· ∈ S))
-    (subset_univ _)
-  rw [Graph.delta_empty _ γ (P := Q) (C := univ) (by simp [hQ]) (subset_univ _),
-    G.excess_induce γ disjoint_sdiff] at hd
-  have e1 : (R.subtype (· ∈ S)).map (.subtype _) = R := by
-    ext y; simpa using @hR y
-  have e2 : (univ \ R.subtype (· ∈ S)).map (.subtype _) = S \ R := by
-    ext y; simp [and_comm]
-  rw [e1, e2] at hd
-  linarith
+/-- A move sequence of `n - 1` moves from single nodes to one community only merges: each move takes
+a node that is alone to another community. -/
+theorem IsMoveSequence.merges {X : ℕ → Partition V} (h0 : X 0 = ⊥)
+    (h1 : (X (Fintype.card V - 1)).parts = {univ}) (hX : IsMoveSequence X (Fintype.card V - 1)) :
+    ∀ t < Fintype.card V - 1, ∃ v, {v} ∈ (X t).parts ∧ ∃ D ∈ (X t).parts, D ≠ {v} ∧
+      X (t + 1) = move (X t) {v} D := by
+  have hstep : ∀ t < Fintype.card V - 1, #(X t).parts ≤ #(X (t + 1)).parts + 1 := fun t ht => by
+    obtain ⟨v, D, hD, hXt⟩ := hX t ht
+    rcases eq_or_ne D ((X t).part v) with rfl | hDv
+    · rw [hXt, move_self (part_mem' _ v) (singleton_subset_iff.2 (mem_part_self' _ v))]
+      exact Nat.le_succ _
+    · have := card_parts_move hD hDv
+      rw [hXt]
+      split_ifs at this <;> lia
+  have hlow : ∀ t ≤ Fintype.card V - 1, Fintype.card V ≤ #(X t).parts + t := fun t => by
+    induction t with
+    | zero => exact fun _ => by rw [h0, Finpartition.card_bot, card_univ, add_zero]
+    | succ t ih => exact fun ht => by have := ih (by lia); have := hstep t (by lia); lia
+  have hup : ∀ k ≤ Fintype.card V - 1, #(X (Fintype.card V - 1 - k)).parts ≤ 1 + k := fun k => by
+    induction k with
+    | zero => exact fun _ => by rw [Nat.sub_zero, h1, card_singleton]
+    | succ k ih =>
+      intro hk
+      have h2 := hstep (Fintype.card V - 1 - (k + 1)) (by lia)
+      rw [show Fintype.card V - 1 - (k + 1) + 1 = Fintype.card V - 1 - k by lia] at h2
+      have := ih (by lia)
+      lia
+  intro t ht
+  -- the number of communities goes from `n - t` to `n - t - 1`
+  have h2 := hup (Fintype.card V - 1 - t) (by lia)
+  rw [show Fintype.card V - 1 - (Fintype.card V - 1 - t) = t by lia] at h2
+  have h3 := hlow (t + 1) (by lia)
+  have h4 := hlow t (by lia)
+  have h5 := hup (Fintype.card V - 1 - (t + 1)) (by lia)
+  rw [show Fintype.card V - 1 - (Fintype.card V - 1 - (t + 1)) = t + 1 by lia] at h5
+  obtain ⟨v, D, hD, hXt⟩ := hX t ht
+  have hDv : D ≠ (X t).part v := by
+    rintro rfl
+    rw [move_self (part_mem' _ v) (singleton_subset_iff.2 (mem_part_self' _ v))] at hXt
+    rw [hXt] at h5
+    lia
+  have h6 := card_parts_move hD hDv
+  rw [← hXt] at h6
+  by_cases hD0 : D = ∅
+  · rw [ite_eq_left hD0] at h6
+    split_ifs at h6 <;> lia
+  by_cases hv : (X t).part v = {v}
+  · exact ⟨v, hv ▸ part_mem' _ v, D, (mem_insert.1 hD).resolve_left hD0, hv ▸ hDv, hXt⟩
+  · rw [ite_eq_right hD0, ite_eq_right hv] at h6
+    lia
 
-/-- The first part of the run of Lemma 10: the nodes of `S` join, one after the other, a growing
-part `T` of `S`, by moves that do not decrease the quality. -/
-theorem exists_growth {C S : Finset V} (hSC : S ⊆ C) (hsplit : ∀ R ⊆ S, 0 ≤ G.excess γ R (S \ R))
-    (hwell : ∀ T ⊂ S, 0 ≤ G.excess γ T (C \ T)) {v₀ : V} (hv₀ : v₀ ∈ S) (hS : 1 < #S) :
-    ∀ k < #S, ∃ (L : List V) (T : Finset V) (R : Partition V), L.Nodup ∧ (∀ v, v ∈ L ↔ v ∈ T) ∧
-      T ⊆ S ∧ #T = k + 1 ∧ visit (MergeStep G γ C) L ⊥ R ∧ T ∈ R.parts ∧
-        ∀ v ∉ T, {v} ∈ R.parts := by
-  have hcand : ∀ v ∈ S, v ∈ candidates G γ C := fun v hv => mem_candidates.2 ⟨hSC hv, hwell {v}
-    ((singleton_subset_iff.2 hv).ssubset_of_ne fun e => by simp [← e] at hS)⟩
-  have hbot : ∀ x : V, {x} ∈ (⊥ : Partition V).parts :=
-    fun x => Finpartition.mem_bot_iff.2 ⟨x, mem_univ x, rfl⟩
+/-- The first part of the run of Lemma 10: a non-decreasing move sequence of the subgraph induced by
+`S`, from single nodes to one community, is a run of `MergeNodesSubset` in the whole graph, in which
+the nodes outside `S` stay alone. -/
+theorem exists_run_of_moveSequence {C S : Finset V} (hSC : S ⊆ C)
+    (hwell : ∀ T ⊂ S, 0 ≤ G.excess γ T (C \ T)) {X : ℕ → Partition S} {τ : ℕ} (h0 : X 0 = ⊥)
+    (hX : ∀ t < τ, ∃ v, {v} ∈ (X t).parts ∧ ∃ D ∈ (X t).parts, D ≠ {v} ∧
+      X (t + 1) = move (X t) {v} D)
+    (hq : ∀ t < τ, (G.induce S).quality γ (X t) ≤ (G.induce S).quality γ (X (t + 1))) :
+    ∀ k ≤ τ, ∃ (L : List V) (R : Partition V), L.Nodup ∧
+      (∀ v ∈ L, v ∈ candidates G γ C ∧ {v} ∉ R.parts) ∧ visit (MergeStep G γ C) L ⊥ R ∧
+        R.parts = (X k).parts.image lift ∪ (univ \ S).image fun v => {v} := by
   intro k
   induction k with
   | zero =>
-    exact fun _ => ⟨[v₀], {v₀}, ⊥, by simp, by simp, singleton_subset_iff.2 hv₀, by simp,
-      visit_singleton.2 (mergeStep_refl (hcand v₀ hv₀) ⊥), hbot v₀, fun v _ => hbot v⟩
+    refine fun _ => ⟨[], ⊥, List.nodup_nil, by simp, rfl, ?_⟩
+    ext A
+    simp only [h0, mem_union, mem_image, Finpartition.mem_bot_iff, mem_univ, true_and, mem_sdiff]
+    constructor
+    · rintro ⟨v, rfl⟩
+      by_cases hv : v ∈ S
+      · exact Or.inl ⟨_, ⟨⟨v, hv⟩, rfl⟩, map_singleton _ _⟩
+      · exact Or.inr ⟨v, hv, rfl⟩
+    · rintro (⟨_, ⟨v, rfl⟩, rfl⟩ | ⟨v, -, rfl⟩)
+      · exact ⟨v.1, by rw [lift, map_singleton]; rfl⟩
+      · exact ⟨v, rfl⟩
   | succ k ih =>
     intro hk
-    obtain ⟨L, T, R, hL, hLT, hTS, hT, hrun, hTR, hrest⟩ := ih (by omega)
-    have hTne : T ≠ S := by rintro rfl; omega
-    obtain ⟨v, hv, hvT⟩ := exists_excess_nonneg hsplit hTS hTne
-    obtain ⟨hvS, hvT'⟩ := mem_sdiff.1 hv
-    have hvR := hrest v hvT'
-    have hTv : T ≠ {v} := by rintro rfl; simp at hvT'
-    have hTpos : T.Nonempty := card_pos.1 (by omega)
-    have hparts := parts_move_single hvR hTR hTv
-    refine ⟨L ++ [v], insert v T, move R {v} T, ?_, fun w => ?_, insert_subset hvS hTS, ?_,
-      visit_append.2 ⟨R, hrun, visit_singleton.2 (Or.inl ⟨hvR, T, mem_targets.2
-        ⟨hTR, hTS.trans hSC, hwell T (hTS.ssubset_of_ne hTne)⟩, ?_, rfl⟩)⟩, ?_, fun w hw => ?_⟩
-    · exact List.nodup_append.2 ⟨hL, by simp, by
-        intro a ha b hb e
-        rw [List.mem_singleton] at hb
-        exact hvT' (hb ▸ e ▸ (hLT a).1 ha)⟩
-    · simp [hLT, or_comm]
-    · rw [card_insert_of_notMem hvT', hT]
-    · rwa [delta_single hvR hTR hTv]
-    · rw [hparts]; exact mem_insert_self _ _
-    · rw [mem_insert, not_or] at hw
-      rw [hparts]
-      refine mem_insert_of_mem (mem_erase.2 ⟨?_, mem_erase.2 ⟨by simpa using hw.1, hrest w hw.2⟩⟩)
-      rintro rfl
-      exact hw.2 (mem_singleton_self w)
+    obtain ⟨L, R, hL, hLR, hrun, hR⟩ := ih (by lia)
+    obtain ⟨v, hv, D, hD, hDv, hXk⟩ := hX k (by lia)
+    have hvD : v ∉ D := fun h => hDv ((X k).eq_of_mem_parts hD hv h (mem_singleton_self v))
+    have hlv : lift ({v} : Finset S) = {v.1} := map_singleton _ _
+    have hvR : {v.1} ∈ R.parts := hR ▸ mem_union_left _ (hlv ▸ mem_image_of_mem _ hv)
+    have hDR : lift D ∈ R.parts := hR ▸ mem_union_left _ (mem_image_of_mem _ hD)
+    have hDv' : lift D ≠ {v.1} := fun e => hDv (map_injective _ (e.trans hlv.symm))
+    have hDS : lift D ⊆ S := fun x hx => by
+      obtain ⟨y, -, rfl⟩ := mem_map.1 hx
+      exact y.2
+    have hvD' : v.1 ∉ lift D := fun h => by
+      obtain ⟨y, hy, e⟩ := mem_map.1 h
+      exact hvD (Subtype.ext e ▸ hy)
+    -- the sets `{v}` and `D` are proper subsets of `S`, which are well connected within `C`
+    have hDss : lift D ⊂ S := ⟨hDS, fun h => hvD' (h v.2)⟩
+    have hvss : {v.1} ⊂ S := by
+      refine ⟨singleton_subset_iff.2 v.2, fun h => ?_⟩
+      obtain ⟨y, hy⟩ := R.nonempty_of_mem_parts hDR
+      exact hvD' (mem_singleton.1 (h (hDS hy)) ▸ hy)
+    have hvC : v.1 ∈ candidates G γ C := mem_candidates.2 ⟨hSC v.2, hwell _ hvss⟩
+    have hgain : 0 ≤ G.delta γ R {v.1} (lift D) := by
+      have h := sub_nonneg.2 (hq k (by lia))
+      rw [hXk] at h
+      change 0 ≤ (G.induce S).delta γ (X k) {v} D at h
+      rwa [delta_single hv hD hDv, G.excess_induce, hlv, ← delta_single hvR hDR hDv'] at h
+    have hstep : MergeStep G γ C v.1 R (move R {v.1} (lift D)) :=
+      Or.inl ⟨hvR, lift D, mem_targets.2 ⟨hDR, hDS.trans hSC, hwell _ hDss⟩, hgain, rfl⟩
+    have hparts := parts_move_single hvR hDR hDv'
+    refine ⟨L ++ [v.1], move R {v.1} (lift D), ?_, fun w hw => ?_,
+      visit_append.2 ⟨R, hrun, visit_singleton.2 hstep⟩, ?_⟩
+    · refine List.nodup_append.2 ⟨hL, List.nodup_singleton _, fun a ha b hb e => ?_⟩
+      rw [List.mem_singleton] at hb
+      exact (hLR a ha).2 (e ▸ hb ▸ hvR)
+    · -- a node that has joined another community does not get alone again
+      have hins : ∀ w, {w} ≠ insert v.1 (lift D) := fun w e => by
+        have h1 : v.1 = w := mem_singleton.1 (e ▸ mem_insert_self _ _)
+        obtain ⟨y, hy⟩ := R.nonempty_of_mem_parts hDR
+        have h2 : y = w := mem_singleton.1 (e ▸ mem_insert_of_mem hy)
+        exact hvD' (h1.trans h2.symm ▸ hy)
+      rw [hparts, mem_insert, mem_erase, mem_erase]
+      rcases List.mem_append.1 hw with hw | hw
+      · exact ⟨(hLR w hw).1, fun h => h.elim (hins w) fun h => (hLR w hw).2 h.2.2⟩
+      · rw [List.mem_singleton] at hw
+        subst hw
+        exact ⟨hvC, fun h => h.elim (hins _) fun h => h.2.1 rfl⟩
+    · have h1 : lift (insert v D) = insert v.1 (lift D) := map_insert _ _ _
+      have h2 : {v.1} ∉ (univ \ S).image fun w => ({w} : Finset V) := fun h => by
+        obtain ⟨w, hw, e⟩ := mem_image.1 h
+        exact (mem_sdiff.1 hw).2 (singleton_injective e ▸ v.2)
+      have h3 : lift D ∉ (univ \ S).image fun w => ({w} : Finset V) := fun h => by
+        obtain ⟨w, hw, e⟩ := mem_image.1 h
+        exact (mem_sdiff.1 hw).2 (hDS (e ▸ mem_singleton_self w))
+      have h4 : ∀ (I : Finset (Finset S)) (A : Finset S),
+          (I.erase A).image lift = (I.image lift).erase (lift A) := image_erase (map_injective _)
+      rw [hparts, hXk, parts_move_single hv hD hDv, hR, image_insert, h1, insert_union, h4, h4, hlv,
+        erase_union_distrib, erase_union_distrib, erase_eq_of_notMem h2, erase_eq_of_notMem h3]
 
-/-- **Lemma 10** (`lem:find_optimal`): `MergeNodesSubset` can find any minimal non-optimal subset of a
-community `C`: some choices lead from the partition into single nodes to a partition with the
+/-- **Lemma 10** (`lem:find_optimal`): `MergeNodesSubset` can find any minimal non-optimal subset of
+a community `C`: some choices lead from the partition into single nodes to a partition with the
 community `S`. -/
 theorem lemma10 {P : Partition V} {C S : Finset V} (hC : C ∈ P.parts) (hS : S ⊆ C)
     (h : MinimalNonOptimalSubset G γ P S) : ∃ R, MergeNodesSubset G γ C ⊥ R ∧ S ∈ R.parts := by
-  -- by Lemma 9, `{S}` is optimal in the subgraph induced by `S`
-  have hsplit : ∀ R ⊆ S, 0 ≤ G.excess γ R (S \ R) := fun R hR =>
-    excess_nonneg_of_isOptimal_induce (lemma9 h) hR
   -- by minimality, the proper subsets of `S` are well connected within `C`
   have hwell : ∀ T ⊂ S, 0 ≤ G.excess γ T (C \ T) := fun T hT => by
     have := h.2 T hT
@@ -280,32 +336,38 @@ theorem lemma10 {P : Partition V} {C S : Finset V} (hC : C ∈ P.parts) (hS : S 
     have := this ⟨C, hC, hT.subset.trans hS⟩ ∅ (mem_insert_self _ _)
     rw [G.delta_empty γ hC (hT.subset.trans hS)] at this
     linarith
+  -- by Lemma 9, `{S}` is optimal in the subgraph induced by `S`, and by Theorem 1, a non-decreasing
+  -- move sequence reaches it
   obtain ⟨v₀, hv₀⟩ := h.1.nonempty
-  rcases (one_le_card.2 ⟨v₀, hv₀⟩).eq_or_lt with h1 | h1
-  · obtain ⟨v, rfl⟩ := card_eq_one.1 h1.symm
-    exact ⟨⊥, mergeNodesSubset_refl C ⊥, Finpartition.mem_bot_iff.2 ⟨v, mem_univ v, rfl⟩⟩
-  obtain ⟨L, T, R, hL, hLT, hTS, hT, hrun, hTR, -⟩ :=
-    exists_growth hS hsplit hwell hv₀ h1 (#S - 1) (by omega)
-  obtain rfl : T = S := eq_of_subset_of_card_le hTS (by omega)
-  -- the nodes of `C - S` stay alone
-  refine ⟨R, ⟨L ++ (candidates G γ C \ T).toList, mem_orders.2 ⟨?_, fun v => ?_⟩, visit_append.2
-    ⟨R, hrun, visit_refl fun v hv => mergeStep_refl (mem_sdiff.1 (mem_toList.1 hv)).1 R⟩⟩, hTR⟩
+  have hne : (univ : Finset S) ≠ ∅ := ne_empty_iff_nonempty.2 ⟨⟨v₀, hv₀⟩, mem_univ _⟩
+  have hQ : (Finpartition.indiscrete hne).parts = {univ} := Finpartition.indiscrete_parts hne
+  obtain ⟨X, h0, h1, hX, hq⟩ := theorem1 (lemma9 h _ hQ)
+  rw [hQ, card_singleton] at h1 hX hq
+  have h1' : (X (Fintype.card S - 1)).parts = {univ} := by rw [h1, hQ]
+  obtain ⟨L, R, hL, hLR, hrun, hR⟩ :=
+    exists_run_of_moveSequence hS hwell h0 (hX.merges h0 h1') hq _ le_rfl
+  have hSR : S ∈ R.parts := by
+    rw [hR, h1', image_singleton, lift, univ_eq_attach, attach_map_val]
+    exact mem_union_left _ (mem_singleton_self S)
+  -- the node of `S` that has not moved and the nodes of `C - S` stay in their communities
+  refine ⟨R, ⟨L ++ (candidates G γ C \ L.toFinset).toList, mem_orders.2 ⟨?_, fun v => ?_⟩,
+    visit_append.2 ⟨R, hrun, visit_refl fun v hv =>
+      mergeStep_refl (mem_sdiff.1 (mem_toList.1 hv)).1 R⟩⟩, hSR⟩
   · refine List.nodup_append.2 ⟨hL, nodup_toList _, fun a ha b hb e => ?_⟩
-    exact (mem_sdiff.1 (mem_toList.1 hb)).2 (e ▸ (hLT a).1 ha)
-  · rw [List.mem_append, hLT, mem_toList, mem_sdiff]
-    refine ⟨fun h' => h'.elim (fun hv => mem_candidates.2 ⟨hS hv, hwell {v}
-      ((singleton_subset_iff.2 hv).ssubset_of_ne fun e => by simp [← e] at h1)⟩) And.left,
-      fun hv => ?_⟩
-    by_cases hvT : v ∈ T
-    · exact Or.inl hvT
-    · exact Or.inr ⟨hv, hvT⟩
+    exact (mem_sdiff.1 (mem_toList.1 hb)).2 (List.mem_toFinset.2 (e ▸ ha))
+  · rw [List.mem_append, mem_toList, mem_sdiff, List.mem_toFinset]
+    refine ⟨fun h' => h'.elim (fun hv => (hLR v hv).1) And.left, fun hv => ?_⟩
+    by_cases hvL : v ∈ L
+    · exact Or.inl hvL
+    · exact Or.inr ⟨hv, hvL⟩
 
 /-- From any partition, some choices let the Leiden algorithm stop. -/
 theorem exists_leidenIteration (G : Graph V) (γ : ℝ) (P : Partition V) :
     ∃ P', LeidenIteration γ G P P' := by
   classical
   suffices key : ∀ n b : ℕ, ∀ (V : Type u) [Fintype V] [DecidableEq V] (G : Graph V)
-      (P : Partition V), Fintype.card V = n → #{R : Partition V | G.quality γ P < G.quality γ R} = b →
+      (P : Partition V), Fintype.card V = n →
+      #{R : Partition V | G.quality γ P < G.quality γ R} = b →
       ∃ P', LeidenIteration γ G P P' from key _ _ V G P rfl rfl
   intro n
   induction n using Nat.strong_induction_on with
@@ -323,7 +385,8 @@ theorem exists_leidenIteration (G : Graph V) (γ : ℝ) (P : Partition V) :
       rw [h, Finpartition.card_bot, card_univ])
     obtain ⟨Q, hQ⟩ := ihn (Fintype.card R.parts) (by
       rw [Fintype.card_coe, ← hn]
-      exact (R.card_parts_le_card.trans_eq card_univ).lt_of_ne fun h => hne (eq_bot_of_card_parts h))
+      exact (R.card_parts_le_card.trans_eq card_univ).lt_of_ne fun h =>
+        hne (eq_bot_of_card_parts h))
       _ R.parts (G.aggregate R) (maintain R P₁) rfl rfl
     exact ⟨_, .aggregate hP₁ hcard hR hQ⟩
   · -- the quality has increased, and the refinement may keep all nodes alone
@@ -374,8 +437,8 @@ theorem exists_minimalNonOptimalSubset {P : Partition V} (h : ¬ SubsetOptimal G
     ⟨S, ⟨C, hC, hS⟩, D, hD, h⟩
   exact ⟨S', hS'.prop, fun T hT hT' => hT.not_subset (hS'.le_of_le hT' hT.subset)⟩
 
-/-- From a partition that is not subset optimal, some choices let an iteration of the Leiden algorithm
-improve the partition. -/
+/-- From a partition that is not subset optimal, some choices let an iteration of the Leiden
+algorithm improve the partition. -/
 theorem exists_leidenIteration_ne {P : Partition V} (h : ¬ SubsetOptimal G γ P) :
     ∃ P', LeidenIteration γ G P P' ∧ P' ≠ P := by
   by_cases hnode : NodeOptimal G γ P
@@ -412,8 +475,8 @@ theorem exists_leidenIteration_ne {P : Partition V} (h : ¬ SubsetOptimal G γ P
   obtain ⟨Q, hQ, hne⟩ := exists_leidenIteration_ne_of_not_nodeOptimal hnode'
   exact ⟨_, .aggregate hrun hcard hR hQ, fun he => hne (stable_aggregate hrun hR.le hQ he).2⟩
 
-/-- **Theorem 11** (`thm:subset_optimality`): a partition is asymptotically stable if and only if it is
-subset optimal. -/
+/-- **Theorem 11** (`thm:subset_optimality`): a partition is asymptotically stable if and only if it
+is subset optimal. -/
 theorem theorem11 {P : Partition V} :
     AsymptoticallyStable G γ P ↔ SubsetOptimal G γ P := by
   classical

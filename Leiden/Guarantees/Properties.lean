@@ -128,8 +128,8 @@ theorem ConnectedSet.nonempty {S : Finset V} (h : ConnectedSet G γ S) : S.Nonem
   | single v => exact singleton_nonempty v
   | union _ _ _ _ hR _ => exact hR.mono subset_union_left
 
-/-- **`γ`-connectivity implies connectivity** (`connected-ordinary`), for `γ > 0` and nodes of positive
-size. -/
+/-- **`γ`-connectivity implies connectivity** (`connected-ordinary`), for `γ > 0` and nodes of
+positive size. -/
 theorem ConnectedSet.isConnected (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) {S : Finset V}
     (h : ConnectedSet G γ S) : IsConnected G S := by
   induction h with

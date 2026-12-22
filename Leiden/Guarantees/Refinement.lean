@@ -20,8 +20,8 @@ namespace Leiden
 
 variable {V : Type u} [Fintype V] [DecidableEq V] {G : Graph V} {γ : ℝ}
 
-/-- A set of nodes built by `MergeNodesSubset` within `S`: single nodes, to which nodes `u` are added
-one at a time with `E(u, C) ≥ γ ‖u‖ ‖C‖`, each time to a set `C` that is well connected within
+/-- A set of nodes built by `MergeNodesSubset` within `S`: single nodes, to which nodes `u` are
+added one at a time with `E(u, C) ≥ γ ‖u‖ ‖C‖`, each time to a set `C` that is well connected within
 `S`. It is the sequence `S₁, …, S_k` of the proofs of Theorems 5 and 6. -/
 inductive Grown (G : Graph V) (γ : ℝ) (S : Finset V) : Finset V → Prop
   | single {v : V} (hv : v ∈ S) : Grown G γ S {v}
@@ -36,7 +36,8 @@ theorem visit_append {α σ : Type*} {step : α → σ → σ → Prop} {l l' : 
   | nil => simp [visit]
   | cons a l ih =>
     simp only [List.cons_append, visit, ih]
-    exact ⟨fun ⟨s', h, m, h₁, h₂⟩ => ⟨m, ⟨s', h, h₁⟩, h₂⟩, fun ⟨m, ⟨s', h, h₁⟩, h₂⟩ => ⟨s', h, m, h₁, h₂⟩⟩
+    exact ⟨fun ⟨s', h, m, h₁, h₂⟩ => ⟨m, ⟨s', h, h₁⟩, h₂⟩,
+      fun ⟨m, ⟨s', h, h₁⟩, h₂⟩ => ⟨s', h, m, h₁, h₂⟩⟩
 
 theorem visit_singleton {α σ : Type*} {step : α → σ → σ → Prop} {a : α} {s t : σ} :
     visit step [a] s t ↔ step a s t := by simp [visit]
@@ -102,7 +103,8 @@ adding nodes one at a time. -/
 theorem RefinePartition.exists_grown {P R : Partition V} (h : RefinePartition G γ P R) :
     ∀ A ∈ R.parts, ∃ C ∈ P.parts, A ⊆ C ∧ Grown G γ C A := by
   obtain ⟨l, hl, h⟩ := h
-  refine visit_induction (fun Q : Partition V => ∀ A ∈ Q.parts, ∃ C ∈ P.parts, A ⊆ C ∧ Grown G γ C A)
+  refine visit_induction
+    (fun Q : Partition V => ∀ A ∈ Q.parts, ∃ C ∈ P.parts, A ⊆ C ∧ Grown G γ C A)
     (fun S hS Q Q' hQ hQ' => ?_) (fun A hA => ?_) h
   · obtain ⟨l', hl', h'⟩ := hQ'
     have hS := ((mem_orders.1 hl).2 S).1 hS

@@ -57,8 +57,8 @@ theorem theorem4 (hγ : 0 < γ) {P P' : Partition V} (h : LeidenIteration γ G P
       (hcard D (eq_bot_of_card_parts hdone ▸ hD))).2
   | aggregate _ _ _ _ ih => exact separated_flatten.2 ih
 
-/-- The graph `G` is the graph at some level of an iteration of the Leiden algorithm on the base graph
-`G₀`, and `F` flattens sets of its nodes into sets of nodes of `G₀`. -/
+/-- The graph `G` is the graph at some level of an iteration of the Leiden algorithm on the base
+graph `G₀`, and `F` flattens sets of its nodes into sets of nodes of `G₀`. -/
 structure Level {V₀ V : Type u} [Fintype V₀] [DecidableEq V₀] [Fintype V] [DecidableEq V]
     (G₀ : Graph V₀) (G : Graph V) (F : Finset V → Finset V₀) : Prop where
   union : ∀ C D, F (C ∪ D) = F C ∪ F D
@@ -124,8 +124,10 @@ theorem theorem5 {P P' : Partition V} (h : LeidenIteration γ G P P') :
     ∀ C ∈ P'.parts, ConnectedSet G γ C :=
   h.connectedSet (.refl G) fun v => .single v
 
-/-- **The communities found by the Leiden algorithm are connected** (`leiden-connected`), whatever the
-partition it starts from. -/
+/-- **The communities found by the Leiden algorithm are connected** (`leiden-connected`), whatever
+the partition it starts from, when every node has a positive size. The paper does not state this
+hypothesis: for modularity it excludes isolated nodes, with which the claim fails
+(`leiden_disconnected_isolated`). -/
 theorem leiden_isConnected (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) {P P' : Partition V}
     (h : LeidenIteration γ G P P') : ∀ C ∈ P'.parts, IsConnected G C :=
   fun C hC => (theorem5 h C hC).isConnected hpos hγ

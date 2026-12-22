@@ -1,0 +1,12 @@
+# label	±other	reason
+recursive-size-example	+recursive-size	the example computes the recursive size of nested sets, which is the count of the nodes that they flatten to
+thm:optimal_seq	+optimal-subset-optimal	the paper's 'by optimality, E(S, R) >= gamma |S| |R|' is this implication followed by the next one
+thm:optimal_seq	+subset-optimal-uniform	the paper's 'by optimality, E(S, R) >= gamma |S| |R|' is uniform gamma-density of an optimal partition
+lem:move_nodes_fast2	-lem:move_nodes_fast1	departure from the paper: Lemma 2 fails for nodes of size 0 (isolated nodes for modularity), and Lemma 3 holds for them; its proof uses the invariant behind Lemma 2 for nodes of any size (queue_invariant), proved by the paper's induction, at the step where the paper uses Lemma 2
+thm:subset_optimality	+strict-improvement	that a subset optimal partition is kept, and that an iteration that moves a subset ends in another partition, use that the quality strictly increases with every change (App. D.2), which the paper leaves implicit
+thm:subset_optimality	+subset-optimal-node	the first phase keeps a subset optimal partition because it is node optimal, which the paper leaves implicit
+leiden-converges	+law-support	the claim is about the probabilities of the algorithm: the changes that Theorem 11 gives have positive probability
+leiden-converges	+leiden-stops	the claim is about the probabilities of the algorithm, which add up to 1 because each iteration stops with probability one
+not-together	+def:intersection	the claim is about the communities of the intersection, by their definition
+thm:bound_external_edges	+uniform-density-edges	the paper uses uniform gamma-density as E(S, C - S) >= gamma |S| |C - S|, the equation after its definition
+bound-missing-links	+eq:CPM	the quality is written as the Constant Potts Model, with the binomial coefficients that count the missing links

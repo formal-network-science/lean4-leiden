@@ -97,9 +97,9 @@ theorem Grown.subpartitionDenseSet (h : Level G₀ G F) {P₀ : Partition V₀}
     rw [← h.setSize, ← h.setSize, ← h.edges]
     exact sub_nonneg.1 hu
 
-/-- If the nodes of a level of a stable iteration are subpartition `γ`-dense, so are the communities:
-each node of the next level is, being one of the sets that the refinement phase builds, which cannot
-be separated from its community, or `MoveNodesFast` would have moved it. -/
+/-- If the nodes of a level of a stable iteration are subpartition `γ`-dense, so are the
+communities: each node of the next level is, being one of the sets that the refinement phase builds,
+which cannot be separated from its community, or `MoveNodesFast` would have moved it. -/
 theorem LeidenIteration.subpartitionDenseSet {P P' : Partition V} (h : LeidenIteration γ G P P') :
     ∀ {F : Finset V → Finset V₀} {P₀ : Partition V₀}, P' = P → Level G₀ G F →
       (∀ C ∈ P.parts, F C ∈ P₀.parts) → (∀ v, SubpartitionDenseSet G₀ γ P₀ (F {v})) →
