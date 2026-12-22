@@ -696,10 +696,19 @@ closest ones are about other bounds:
 - V. Cohen-Addad et al., *Combinatorial correlation clustering*, STOC 2024,
   <https://doi.org/10.1145/3618260.3649712>, [arXiv:2404.05433](https://arxiv.org/abs/2404.05433),
   prove that a partition which is not improved by making any set of nodes a new community, taken
-  from all the others at once, has at most twice the smallest number of disagreements. The objective
-  is that of unweighted correlation clustering, which is LambdaCC with `λ = 1/2`. The condition is
-  stronger than subset optimality, where the set lies in one community, and the factor is for the
+  from all the others at once, has at most twice the smallest number of disagreements (Lemma 14).
+  The lemma has a weight for each pair of nodes, so it covers LambdaCC for every `λ`; the main
+  results are for unweighted correlation clustering, which is LambdaCC with `λ = 1/2`. The condition
+  is stronger than subset optimality, where the set lies in one community, and the factor is for the
   number of disagreements and not for the quality of the paper.
+- For partitions that no move of a single node improves, M. Hoefer, dissertation, Konstanz (2007),
+  <https://algo.rwth-aachen.de/team/hoefer/papers/diss.pdf>, Theorem 8.1, and M. Feldman, L.
+  Lewin-Eytan, J. Naor, ACM Trans. Parallel Comput. 2 (2015), <https://doi.org/10.1145/2742345>,
+  bound how far they can be from an optimal one in correlation clustering: by a factor of order `n`
+  for the number of disagreements (Theorem 5.12 of the second) and of order `√n` for the number of
+  agreements.
+- Brandes et al. (2008, above) prove that the greedy algorithm that merges communities has no finite
+  approximation factor for modularity (Theorem 5.1).
 - D. García-Soriano, A. Miyauchi, [arXiv:2609.35453](https://arxiv.org/abs/2609.35453) (preprint),
   claim a polynomial-time algorithm that maximizes modularity with an additive error of 0.3790,
   smaller than those of Dinh et al. and of Kawase et al.
@@ -793,7 +802,7 @@ was found.
   graph.
 - **The bound without unit weights.** [`bound_gains`](../../Leiden/Bounds/Optimality.lean#L288) replaces `(1 - γ/w̄) E(C, D)` by a sum over the
   pairs of nodes, and one heavy edge does not weaken the bound for all the others. How far it is
-  from optimal on given networks, and whether subset optimality improves it, is open here.
+  from the quality of an optimal partition on given networks is not treated here.
 
 ### Simpler proofs
 
