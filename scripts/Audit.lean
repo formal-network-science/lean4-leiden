@@ -12,6 +12,7 @@ public meta import Lean.DocString
 --       (cd .lake/packages/$p && { [ ! -d $p ] || find $p -name '*.lean'; } && ls $p.lean)
 --     done; } | sed 's#^\./##; s/\.lean$//; s#/#.#g; s/^/import all /' | sort -u
 import all Leiden.Basic.Combinatorics.FinpartitionSearch
+import all Leiden.Basic.Order.EventuallyConst
 import all Leiden.Basic.Probability.MarkovChain
 import all Leiden.Bounds.Optimality
 import all Leiden.Bounds.Resolution
@@ -120,6 +121,7 @@ meta def paperResults : List (String × Name) :=
    ("louvain-strict", ``Leiden.LouvainIteration.eq_or_lt),
    ("louvain-node-optimal", ``Leiden.louvain_nodeOptimal),
    ("louvain-stable", ``Leiden.louvain_stable),
+   ("louvain-converges", ``Leiden.louvain_converges),
    ("louvain-no-repair", ``Leiden.LouvainIteration.exists_le),
    ("reach-any", ``Leiden.exists_moveSequence),
    ("thm:optimal_seq", ``Leiden.theorem1),

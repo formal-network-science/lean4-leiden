@@ -1,0 +1,304 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Leiden: guaranteeing well-connected communities (Traag, Waltman, van Eck 2019)"
+  description: >-
+    A Lean 4 formalization of Traag, Waltman and van Eck, "From Louvain to Leiden: guaranteeing
+    well-connected communities" (Scientific Reports 9, 5233, 2019).
+
+
+    The Louvain and the Leiden algorithms look for partitions of the nodes of a network with a high
+    modularity or a high value of the Constant Potts Model. Both are formalized from the paper's
+    pseudo-code, as relations between an input and its possible outputs, and the Leiden algorithm
+    also with the probabilities of its random choices.
+
+
+    Proved: the Louvain algorithm may return disconnected and arbitrarily badly connected
+    communities; an optimal partition can be reached from single nodes by non-decreasing moves of
+    single nodes, but not always by greedy ones; each iteration of the Leiden algorithm returns
+    gamma-separated and gamma-connected communities; a partition that an iteration keeps is
+    subpartition gamma-dense and node optimal; the partitions that no iteration can change are the
+    subset optimal ones, and the iterated algorithm almost surely ends at one of them; and the bound
+    on the quality of an optimal partition given by a uniformly gamma-dense one. Some claims are proved
+    with a hypothesis that the paper does not state: gamma <= 1 in the bound, and nodes of positive
+    size (for modularity, no isolated node) in Lemma 2 and for the connectivity of the communities;
+    the claims fail without it.
+
+
+    The experiments of the paper, and the results of other works that it cites for context, are not
+    formalized.
+  authors:
+    - "The-Anh Vu-Le"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "The-Anh Vu-Le"
+
+classification:
+  arxiv: ["cs.SI", "cs.DS"]
+  msc2020: ["05C85", "05C82", "90C27", "62H30", "91D30", "60J20", "68W20"]
+
+sources:
+  - title: "From Louvain to Leiden: guaranteeing well-connected communities"
+    authors:
+      - "Vincent A. Traag"
+      - "Ludo Waltman"
+      - "Nees Jan van Eck"
+    id: "doi:10.1038/s41598-019-41695-z"
+    type: "article"
+    location: "Scientific Reports 9, 5233 (2019); arXiv:1810.08473v3"
+    relationship: "formalizes"
+    author_endorsement: "not-contacted"
+  - title: "Finding and evaluating community structure in networks"
+    authors:
+      - "M. E. J. Newman"
+      - "M. Girvan"
+    id: "doi:10.1103/PhysRevE.69.026113"
+    type: "article"
+    location: "Physical Review E 69, 026113 (2004)"
+    relationship: "background"
+    note: >-
+      Modularity, whose definition the Challenge restates (newmanModularity) and ties to the quality
+      function of the formalization.
+  - title: "Narrow scope for resolution-limit-free community detection"
+    authors:
+      - "V. A. Traag"
+      - "P. Van Dooren"
+      - "Y. Nesterov"
+    id: "doi:10.1103/PhysRevE.84.016114"
+    type: "article"
+    location: "Physical Review E 84, 016114 (2011)"
+    relationship: "background"
+    note: "The Constant Potts Model, which the paper restates. None of its results is used."
+  - title: "Fast unfolding of communities in large networks"
+    authors:
+      - "Vincent D. Blondel"
+      - "Jean-Loup Guillaume"
+      - "Renaud Lambiotte"
+      - "Etienne Lefebvre"
+    id: "doi:10.1088/1742-5468/2008/10/P10008"
+    type: "article"
+    location: "Journal of Statistical Mechanics: Theory and Experiment, P10008 (2008)"
+    relationship: "background"
+    note: "The Louvain algorithm, formalized from the pseudo-code of the present paper."
+
+related_formalizations:
+  - id: "https://github.com/andreswebs/meso"
+    relationship: "independent"
+    note: >-
+      Lean 4, directory verification/lean (2026): a model of the Louvain and Leiden algorithms for
+      modularity and the Constant Potts Model. Its documentation and main statements prove that
+      aggregation keeps the quality, that the loops stop, that the refinement phase gives connected
+      communities, and, for the Constant Potts Model, guarantees of a partition that no move of a set
+      of nodes improves, which is a hypothesis there. The random choices, the convergence, the
+      reachability of optimal partitions and the bound of Theorem 14 are not in its documentation.
+      Its proofs were not read or built, and nothing of it is used.
+  - id: "https://github.com/formal-network-science/lean4-louvain"
+    relationship: "independent"
+    note: >-
+      Lean 4, in the same collection: the Louvain algorithm of Blondel et al. (2008), with the gain of
+      a move, the end of its loops, and aggregation. It does not treat the connectivity of the
+      communities. Not used.
+  - id: "https://github.com/google-deepmind/formal-papers-2022"
+    relationship: "independent"
+    note: >-
+      Its entry on arXiv:2209.11617 proves the gain formula of the Louvain algorithm and that its
+      aggregation keeps the modularity. Only its public description was read.
+
+status:
+  scope: >-
+    Every mathematical claim of arXiv:1810.08473v3 is formalized and proved: the numbered results,
+    the examples of Appendices B and C, Table 1 with its empty cells, and the claims made in running
+    text, as printed or in corrected form. The paper's proofs use no result of another work, and
+    nothing is assumed. Not formalized: the experiments (Section IV) and the claims on speed, and the
+    results of other works that the paper cites for context (the NP-hardness of modularity
+    optimization, the resolution limit, the approximation bounds for modularity).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code 2.1.354 (VS Code extension)"
+      tool_setup: >-
+        The formalize-math-paper skill (https://github.com/vltanh/formalize-math-paper): a main
+        session that read the paper, wrote the statements and part of the proofs and coordinated
+        sub-agents (9 in all, at most 5 at once): provers working in parallel by
+        parts, an independent reviewer of the statements and of the proofs, a literature search and
+        its independent check, and a check of the documents. One sub-agent, which wrote nothing in
+        the repository, used claude-opus-5-5 for part of its calls.
+      cost:
+        wall_time: "1.4 h elapsed; 2.6 h of sub-agent work"
+        spend_usd: "not tracked"
+        hardware: "local machine"
+      prompting_notes: >-
+        The maintainer asked for the formalization of the paper with the formalize-math-paper skill,
+        within the conventions of the collection lean4-netsci: every claim formalized, false claims
+        in their closest correct form with a counterexample to the printed one.
+  spend_usd: "not tracked"
+  notes: >-
+    The maintainer chose the paper; Claude Code with Claude Opus 5.6 wrote the formalization and the
+    documents. No person has reviewed the proofs. See docs/Leiden/CREDITS.md in the repository at the
+    submitted commit.
+
+fidelity:
+  divergences: >-
+    Corrections of statements (the report's Sections 3 and 4): Theorem 14 and the trivial bound need
+    gamma <= 1, the bound for weighted graphs gamma <= the maximum weight, and the bound for modularity
+    gamma <= 2m (E14; bound_fails refutes Theorem 14 without it); Lemma 2, the connectivity of the
+    communities and the property of splitting of Appendix A need nodes of positive size, which for
+    modularity excludes isolated nodes (E4; leiden_disconnected_isolated refutes the connectivity
+    without it); a higher resolution can give fewer communities, and what does not decrease is the
+    number of separated pairs (E2); the
+    density between communities is at most gamma, not lower (E3); splitting a community as the Leiden
+    algorithm finds does not decrease the quality, and need not increase it (E5); the factors of
+    Eq. (1) and of the relation between the two forms of modularity (E1, E6). Gaps filled along the
+    paper's lines: E7 to E11, E13. The iteration of Theorem 11 changes the
+    partition because every change strictly increases the quality, which the paper leaves out.
+    Departure from the paper's proofs (the report's Section 7), at a step that does not hold as
+    printed: Lemma 3 uses the invariant behind Lemma 2 instead of Lemma 2, which fails for nodes of
+    size 0. The unweighted form of the example of Appendix B follows the paper, as an aggregate graph
+    of an unweighted graph, with nodes of size 2 and gamma = 1/28, which the paper does not say (E8).
+    Readings: graphs with nonnegative weights on unordered pairs and a size for each
+    node, of which the Constant Potts Model, modularity and the aggregate graphs are cases; the
+    algorithms as relations between an input and each output that some random choices give, and with
+    laws in which orders and ties are uniformly random; asymptotic stability as a property of all
+    possible runs from a partition (E12); convergence as almost sure convergence; "arbitrarily badly
+    connected" as a split of a community with at most epsilon gamma times the product of the sizes
+    of its parts, for every epsilon. theorem14 keeps the paper's hypothesis that P* is optimal, which
+    the proof does not use.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Claude Opus 5.6 sub-agent: every statement and the Challenge against the TeX source, before the proofs, with numerical tests"
+    - "Claude Opus 5.6 sub-agent: the proofs against the paper's, and the table of routes"
+    - "Claude Opus 5.6 sub-agent: the account of the literature against the works it describes"
+    - "Claude Opus 5.6 sub-agent: the report's findings against the TeX source, recomputed"
+  notes: >-
+    The reviewing agents did not write what they checked. No person has reviewed the work.
+
+alignment:
+  namespace: "LeidenChallenge"
+  statements:
+    - source: "Eq. (2), App. A"
+      lean: "LeidenChallenge.quality_cpm"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "compared theorem: for nodes of size 1 the quality is the Constant Potts Model"
+    - source: "App. A"
+      lean: "LeidenChallenge.quality_modularity"
+      module: "Leiden.Challenge"
+      status: "proved, corrected"
+      note: "compared theorem: for degrees as sizes and the resolution gamma/2m, the quality is m times Newman and Girvan's modularity plus gamma/2 (the paper gives the factor as 2m, E6)"
+    - source: "App. A"
+      lean: "LeidenChallenge.quality_aggregate_bot"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "compared theorem: aggregation keeps the quality"
+    - source: "Theorem 1"
+      lean: "LeidenChallenge.theorem1"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "an optimal partition is reached from single nodes by n - |P*| non-decreasing moves of single nodes"
+    - source: "App. C, Fig. C.1"
+      lean: "LeidenChallenge.greedy_example"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "the partition of Fig. C.1(b) is optimal and no greedy move sequence reaches it; those that cannot be continued with a gain end at the partition of Fig. C.1(a)"
+    - source: "App. D.1"
+      lean: "LeidenChallenge.louvain_separated"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "each iteration of the Louvain algorithm returns a gamma-separated partition"
+    - source: "App. D.2"
+      lean: "LeidenChallenge.louvain_nodeOptimal"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "a stable partition of the Louvain algorithm is node optimal"
+    - source: "Sec. II.A, App. B"
+      lean: "LeidenChallenge.louvain_disconnected"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "on the graph of Appendix B the Louvain algorithm may return a disconnected community"
+    - source: "Sec. II.A"
+      lean: "LeidenChallenge.louvain_badlyConnected"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "the Louvain algorithm may return connected communities held together as weakly as one wants"
+    - source: "Algorithm A.2"
+      lean: "LeidenChallenge.exists_leidenIteration"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "compared theorem: an iteration of the Leiden algorithm has an output"
+    - source: "Theorem 4"
+      lean: "LeidenChallenge.theorem4"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "each iteration of the Leiden algorithm returns a gamma-separated partition"
+    - source: "Theorem 5"
+      lean: "LeidenChallenge.theorem5"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "each iteration of the Leiden algorithm returns a gamma-connected partition"
+    - source: "Sec. III.A"
+      lean: "LeidenChallenge.leiden_isConnected"
+      module: "Leiden.Challenge"
+      status: "proved, with a hypothesis that the paper does not state"
+      note: "the communities are connected when every node has a positive size (E4)"
+    - source: "Theorem 6"
+      lean: "LeidenChallenge.theorem6"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "a stable partition of the Leiden algorithm is subpartition gamma-dense"
+    - source: "Theorem 7"
+      lean: "LeidenChallenge.theorem7"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "a stable partition of the Leiden algorithm is node optimal"
+    - source: "Lemma 8"
+      lean: "LeidenChallenge.lemma8"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "the partitions of a sequence of iterations are the same from some iteration on"
+    - source: "Theorem 11"
+      lean: "LeidenChallenge.theorem11"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "a partition is asymptotically stable, over all possible runs (E12), if and only if it is subset optimal"
+    - source: "Corollary 12"
+      lean: "LeidenChallenge.corollary12"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "an asymptotically stable partition is uniformly gamma-dense"
+    - source: "App. A, D"
+      lean: "LeidenChallenge.leidenLaw_ne_zero_iff"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "compared theorem: the possible outputs are those of positive probability"
+    - source: "App. A"
+      lean: "LeidenChallenge.sum_leidenLaw"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "an iteration of the Leiden algorithm stops with probability one (E7)"
+    - source: "Sec. III.A"
+      lean: "LeidenChallenge.exists_isLeidenProcess"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "compared theorem: the iterated algorithm exists as a random process"
+    - source: "Sec. III.A"
+      lean: "LeidenChallenge.leiden_converges"
+      module: "Leiden.Challenge"
+      status: "proved"
+      note: "almost surely, the iterated algorithm is constant from some iteration on, at a subset optimal partition"
+    - source: "Theorem 14"
+      lean: "LeidenChallenge.theorem14"
+      module: "Leiden.Challenge"
+      status: "proved, with a hypothesis that the paper does not state"
+      note: "the bound on the quality of an optimal partition, for 0 < gamma <= 1 (E14)"
+
+acknowledgements: >-
+  Mathlib (finite partitions, simple graphs, product measures). The multigraphs of the collection's
+  root library, lean4-netsci (NetworkScience).

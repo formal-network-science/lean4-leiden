@@ -41,11 +41,11 @@ from pathlib import Path
 # The Markdown documents to process.
 DOCS = ['README.md', 'docs/Leiden/REPORT.md', 'docs/Leiden/CREDITS.md', 'Leiden/Basic/README.md',
         'Leiden/External/README.md']
-# Namespaces in which the documents name declarations without their prefix, most specific last:
-# the paper's library, then its Challenge.
-NAMESPACES = ['Leiden', 'LeidenChallenge']
-# The namespaces of the documents in each top-level directory, for a repository of several papers.
-NAMESPACES_BY_DIR = {}
+# Namespaces in which the documents name declarations without their prefix.
+NAMESPACES = []
+# The namespaces of the documents in each top-level directory: the first one that declares a name
+# wins, so that a short name is the library's declaration, then the Challenge's.
+NAMESPACES_BY_DIR = {d: ['Leiden', 'LeidenChallenge'] for d in ['', 'docs', 'Leiden']}
 # Top-level module names of the project: a code span naming such a module links to its file.
 MODULE_ROOTS = ('Leiden',)
 # The module whose declarations win when a name is declared in several modules: the library's

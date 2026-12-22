@@ -1,5 +1,6 @@
 module
 
+public import Leiden.Basic.Order.EventuallyConst
 public import Leiden.Guarantees.StableIteration
 public import Leiden.Notation.Induce
 public import Leiden.Reachability.NonDecreasing
@@ -24,39 +25,13 @@ namespace Leiden
 variable {V : Type u} [Fintype V] [DecidableEq V] {G : Graph V} {γ : ℝ}
 
 /-- **Lemma 8** (`lem:convergence`): the partitions of a sequence of iterations of the Leiden
-algorithm are the same from some iteration on. -/
+algorithm are the same from some iteration on. An iteration that changes the partition gives one
+that differs from all those before it, since only strict improvements are made; if the sequence
+never stopped changing, infinitely many partitions would occur (`exists_forall_ge_eq_of_eq_or_lt`).
+-/
 theorem lemma8 {X : ℕ → Partition V} (hX : ∀ t, LeidenIteration γ G (X t) (X (t + 1))) :
-    ∃ τ, ∀ t ≥ τ, X t = X τ := by
-  -- if an iteration changes the partition, the new one differs from all those before it
-  have hmono : ∀ s t, s ≤ t → G.quality γ (X s) ≤ G.quality γ (X t) := fun s t hst => by
-    induction t, hst using Nat.le_induction with
-    | base => exact le_rfl
-    | succ t _ ih =>
-      rcases (hX t).eq_or_lt with h | h
-      · rwa [h]
-      · exact ih.trans h.le
-  have hnew : ∀ t, X (t + 1) ≠ X t → ∀ t' ≤ t, X (t + 1) ≠ X t' := fun t h t' ht' he =>
-    ((hmono t' t ht').trans_lt ((hX t).eq_or_lt.resolve_left h)).ne' (he ▸ rfl)
-  -- if there is no such `τ`, then after any `τ` a partition occurs for the first time
-  by_contra! h
-  have hfirst : ∀ τ, ∃ t ∈ {t | ∀ t' < t, X t ≠ X t'}, τ < t := fun τ => by
-    by_contra! hc
-    obtain ⟨t, ht, hne⟩ := h τ
-    refine hne ?_
-    clear hne
-    induction t, ht using Nat.le_induction with
-    | base => rfl
-    | succ t ht ih =>
-      by_contra hne
-      refine absurd (hc (t + 1) fun t' ht' => hnew t (ih ▸ hne) t' (Nat.lt_succ_iff.1 ht')) ?_
-      exact not_le.2 (Nat.lt_succ_of_le ht)
-  -- so infinitely many partitions occur, but there are finitely many
-  have hinj : Set.InjOn X {t | ∀ t' < t, X t ≠ X t'} := fun s hs t ht he => by
-    rcases lt_trichotomy s t with h' | h' | h'
-    · exact absurd he.symm (ht s h')
-    · exact h'
-    · exact absurd he (hs t h')
-  exact (Set.infinite_of_forall_exists_gt hfirst).image hinj (Set.toFinite _)
+    ∃ τ, ∀ t ≥ τ, X t = X τ :=
+  exists_forall_ge_eq_of_eq_or_lt fun t => (hX t).eq_or_lt
 
 /-- A non-optimal subset of a community of `P`: it can be moved to another or to an empty community
 with a gain. -/

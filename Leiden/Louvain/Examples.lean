@@ -123,18 +123,25 @@ theorem example_benefits :
   · rw [example_excess (by decide) 18 (by decide +kernel)]; norm_num
   · rw [example_excess (by decide) 4 (by decide +kernel)]; norm_num
 
+/-- The run of the example, on every graph whose excesses are those of the example, up to a positive
+factor: the nodes are visited in the order 1, 4, 2, 3, 5, 6, …, 11, 0. -/
+theorem example_run {V : Type u} [Fintype V] [DecidableEq V] {G : Graph V} {γ q t : ℝ}
+    {node : Fin 12 ≃ V} (M : Model G γ node (exampleExcess 0) (exampleExcess 7) q t) :
+    LouvainIteration γ G ⊥ (labelled node exampleLabels) := by
+  have hL : ∀ i : Fin 12, exampleLabels i < 12 := by decide +kernel
+  rw [← labelled_id node]
+  exact .of_moveNodes
+    (M.moveNodes_of_check (r := exampleRound) (by decide +kernel) (fun i => i.2) (by decide +kernel)
+      (by decide +kernel) (M.moveNodes_self_of_check hL (by decide +kernel) (by decide +kernel)))
+    (M.separated_of_check hL (by decide +kernel) (by decide +kernel))
+
 /-- **The Louvain algorithm finds the partition of the example** (`example-louvain`) from single
 nodes, for every weight `δ ≤ 1/2` of the edge between nodes 2 and 5. The nodes are visited in the
 order 1, 4, 2, 3, 5, 6, …, 11, 0. -/
 theorem example_louvain {δ : ℝ} (hδ : 0 ≤ δ) (hδ' : δ ≤ 1 / 2) :
     LouvainIteration (1 / 7) (exampleGraph δ hδ) ⊥ examplePartition := by
-  have M := exampleModel hδ hδ'
-  have hL : ∀ i : Fin 12, exampleLabels i < 12 := by decide +kernel
-  rw [examplePartition_eq, ← labelled_id (.refl _)]
-  exact .of_moveNodes
-    (M.moveNodes_of_check (r := exampleRound) (by decide +kernel) (fun i => i.2) (by decide +kernel)
-      (by decide +kernel) (M.moveNodes_self_of_check hL (by decide +kernel) (by decide +kernel)))
-    (M.separated_of_check hL (by decide +kernel) (by decide +kernel))
+  rw [examplePartition_eq]
+  exact example_run (exampleModel hδ hδ')
 
 /-- The partition of the example is node optimal. -/
 theorem example_nodeOptimal {δ : ℝ} (hδ : 0 ≤ δ) (hδ' : δ ≤ 1 / 2) :
@@ -355,16 +362,143 @@ theorem louvain_iterated : ∃ (w : Sym2 (Fin 13) → ℝ) (hw : ∀ e, 0 ≤ w 
 
 /-! ### An unweighted graph -/
 
-/-- The edges of the graph of `louvain_unweighted`: nodes 0 and 1 are adjacent, and joined to nodes
-2 and 3, which have two more neighbours each; nodes 8 to 13 are a complete graph, and each of them
-is joined to node 0 or to node 1. -/
+/-- The edges of an unweighted graph whose aggregate graph is the example: each node `x` of the
+example is replaced by two adjacent nodes, `2x` and `2x + 1`, an edge of weight `1` by one edge
+between two pairs, and an edge of weight `2` by two disjoint ones. -/
+def pairedEdges : List (ℕ × ℕ × ℕ) :=
+  (List.range 12).map (fun x => (2 * x, 2 * x + 1, 1)) ++
+    (exampleEdges 0).flatMap fun e =>
+      bif e.2.2.beq 28 then [(2 * e.1, 2 * e.2.1, 1), (2 * e.1 + 1, 2 * e.2.1 + 1, 1)]
+      else bif e.2.2.beq 14 then [(2 * e.1, 2 * e.2.1, 1)] else []
+
+/-- The unweighted graph whose aggregate graph is the example. -/
+def pairedGraph : SimpleGraph (Fin 24) where
+  Adj u v := u ≠ v ∧ edgeWeight pairedEdges u v = 1
+  symm.symm _ _ h := ⟨h.1.symm, (edgeWeight_comm _ _ _).trans h.2⟩
+
+instance : DecidableRel pairedGraph.Adj := fun u v =>
+  inferInstanceAs (Decidable (u ≠ v ∧ edgeWeight pairedEdges u v = 1))
+
+theorem weight_pairedGraph {u v : Fin 24} (h : u ≠ v) :
+    (unweighted pairedGraph).weight s(u, v) = edgeWeight pairedEdges u v := by
+  have key : ∀ u v : Fin 24,
+      edgeWeight pairedEdges u v = 0 ∨ edgeWeight pairedEdges u v = 1 := by decide +kernel
+  have h1 : (unweighted pairedGraph).weight s(u, v) =
+      if s(u, v) ∈ pairedGraph.edgeSet then 1 else 0 := rfl
+  rw [h1]
+  rcases key u v with h2 | h2 <;> simp [SimpleGraph.mem_edgeSet, pairedGraph, h, h2]
+
+/-- The excesses of the unweighted graph, times `28`. -/
+def pairedExcess : ℕ → ℕ → ℤ := scaledExcess 28 (edgeWeight pairedEdges) fun _ => 1
+
+theorem pairedModel : Model (unweighted pairedGraph) (1 / 28) (.refl _) pairedExcess pairedExcess
+    (28 : ℕ) 0 :=
+  model_scaledExcess (by norm_num) (by norm_num) (fun _ _ h => weight_pairedGraph h)
+    fun _ => Nat.cast_one.symm
+
+/-- The label of a node is the node of the example that it comes from. -/
+def pairLabels (u : ℕ) : ℕ := u / 2
+
+theorem pairLabels_lt (i : Fin 24) : pairLabels i < 12 := by
+  unfold pairLabels
+  omega
+
+theorem exists_pairLabels (c : Fin 12) : ∃ i : Fin 24, pairLabels i = c :=
+  ⟨⟨2 * c, by omega⟩, by simp [pairLabels]⟩
+
+/-- The nodes of the aggregate graph, numbered as in the example. -/
+def pairEquiv : Fin 12 ≃ (labelled (.refl (Fin 24)) pairLabels).parts :=
+  labelEquiv pairLabels pairLabels_lt exists_pairLabels
+
+/-- The local moving phase of the unweighted graph may stop at the pairs. -/
+theorem paired_moveNodes : MoveNodes (unweighted pairedGraph) (1 / 28) ⊥
+    (labelled (.refl (Fin 24)) pairLabels) := by
+  have h : labelled (.refl (Fin 24)) pairLabels = labelled (.refl (Fin 24))
+      fun u => u / 2 * 2 + 1 := labelled_congr (by decide +kernel)
+  rw [← labelled_id (.refl _), h]
+  exact pairedModel.moveNodes_of_check
+    (r := (List.finRange 24).map fun v => (v, (v : ℕ) / 2 * 2 + 1))
+    (by decide +kernel) (fun i => i.2) (by decide +kernel) (by decide +kernel)
+    (pairedModel.moveNodes_self_of_check (by decide +kernel) (by decide +kernel)
+      (by decide +kernel))
+
+/-- **The example is an aggregate graph of an unweighted graph**: at the resolution `1 / 28`, where
+the nodes have size `2`, the excesses of the aggregate graph are those of the example at the
+resolution `1 / 7`. -/
+theorem pairedModel_aggregate : Model ((unweighted pairedGraph).aggregate (labelled (.refl _)
+    pairLabels)) (1 / 28) pairEquiv (exampleExcess 0) (exampleExcess 7) 14 0 := by
+  have M := pairedModel.aggregate (hL := pairLabels_lt) (hL' := exists_pairLabels)
+  refine ⟨by norm_num, le_rfl, zero_le_one, fun i => by simp [exampleExcess], fun i j h => ?_⟩
+  have key : ∀ i j : Fin 12, i ≠ j →
+      (bif (i : ℕ).beq j then 0 else pairScore pairedExcess 24 pairLabels i j) =
+        2 * exampleExcess 0 i j := by decide +kernel
+  have h1 := M.excess_node i j h
+  rw [key i j h] at h1
+  push_cast at h1
+  change _ * Graph.excess _ _ {pairEquiv i} {pairEquiv j} = _ at h1
+  linarith
+
+/-- **Disconnected communities in an unweighted graph** (`louvain-unweighted`): the example of
+Appendix B, without its extra edge, is the aggregate graph of an unweighted graph by the partition
+`Q` that the local moving phase finds from single nodes, up to the self-loops. The Louvain algorithm
+then goes on as in the example, and returns a disconnected community. The nodes of the aggregate
+graph have size `2`, and the resolution is `1 / 28` instead of `1 / 7`. -/
+theorem louvain_unweighted : ∃ (H : SimpleGraph (Fin 24)) (_ : DecidableRel H.Adj)
+    (Q P : Partition (Fin 24)) (e : Fin 12 ≃ Q.parts),
+    MoveNodes (unweighted H) (1 / 28) ⊥ Q ∧ (∀ C ∈ Q.parts, #C = 2) ∧
+      (∀ u v, u ≠ v → ((unweighted H).aggregate Q).weight s(e u, e v) = exampleWeight 0 s(u, v)) ∧
+      LouvainIteration (1 / 28) (unweighted H) ⊥ P ∧ Q ≤ P ∧
+      ∃ C ∈ P.parts, ¬ IsConnected (unweighted H) C := by
+  have hcard : ∀ c : Fin 12, #(cls (.refl (Fin 24)) pairLabels c) = 2 := by decide +kernel
+  refine ⟨pairedGraph, inferInstance, _, labelled (.refl _) fun u => exampleLabels (pairLabels u),
+    pairEquiv, paired_moveNodes, fun C hC => ?_, fun u v h => ?_, ?_, ?_,
+    cls (.refl (Fin 24)) (fun u => exampleLabels (pairLabels u)) 0,
+    mem_parts_labelled.2 ⟨2, by decide +kernel⟩, ?_⟩
+  · obtain ⟨i, rfl⟩ := mem_parts_labelled.1 hC
+    exact hcard ⟨pairLabels i, pairLabels_lt i⟩
+  · have h1 := pairedModel_aggregate.excess_node u v h
+    have h2 := (exampleModel le_rfl (by norm_num)).excess_node u v h
+    have hs : ∀ c, ((unweighted pairedGraph).aggregate (labelled (.refl _) pairLabels)).setSize
+        {pairEquiv c} = 2 := fun c => by
+      rw [Graph.setSize_aggregate, flat_singleton, pairEquiv, labelEquiv_apply, unweighted,
+        setSize_cpm, hcard, Nat.cast_ofNat]
+    rw [Graph.excess, Graph.edges_singleton_singleton _ (pairEquiv.injective.ne h), hs, hs] at h1
+    rw [Equiv.refl_apply, Equiv.refl_apply, Graph.excess, Graph.edges_singleton_singleton _ h,
+      exampleGraph, setSize_cpm, setSize_cpm, card_singleton, card_singleton] at h2
+    change 14 * (exampleWeight 0 s(u, v) - _) = _ at h2
+    push_cast at h2
+    linarith
+  · have h := LouvainIteration.aggregate paired_moveNodes
+      (by rw [card_parts_labelled (hL := pairLabels_lt) (hL' := exists_pairLabels)]; simp)
+      (example_run pairedModel_aggregate)
+    rwa [pairEquiv, flatten_labelled] at h
+  · intro C hC
+    obtain ⟨i, rfl⟩ := mem_parts_labelled.1 hC
+    exact ⟨_, mem_parts_labelled.2 ⟨i, rfl⟩,
+      fun x hx => mem_cls.2 (congrArg exampleLabels (mem_cls.1 hx))⟩
+  · have key : ∀ u ∈ cls (.refl (Fin 24)) (fun u => exampleLabels (pairLabels u)) 0,
+        u ∈ ({2, 3, 4, 5, 6, 7} : Finset (Fin 24)) →
+        ∀ v ∈ cls (.refl (Fin 24)) (fun u => exampleLabels (pairLabels u)) 0,
+        v ∉ ({2, 3, 4, 5, 6, 7} : Finset (Fin 24)) →
+          u ≠ v ∧ edgeWeight pairedEdges u v = 0 := by
+      decide +kernel
+    refine not_isConnected_of_split (S := {2, 3, 4, 5, 6, 7}) (a := 2) (b := 8) (by decide +kernel)
+      (by decide) (by decide +kernel) (by decide) fun u hu hu' v hv hv' => ?_
+    obtain ⟨h1, h2⟩ := key u hu hu' v hv hv'
+    rw [weight_pairedGraph h1, h2, Nat.cast_zero]
+
+/-! ### A smaller unweighted graph -/
+
+/-- The edges of the graph of `louvain_unweighted_direct`: nodes 0 and 1 are adjacent, and joined to
+nodes 2 and 3, which have two more neighbours each; nodes 8 to 13 are a complete graph, and each of
+them is joined to node 0 or to node 1. -/
 def unweightedEdges : List (ℕ × ℕ × ℕ) :=
   [(0, 1, 1), (0, 2, 1), (0, 3, 1), (1, 2, 1), (1, 3, 1), (2, 4, 1), (2, 5, 1), (3, 6, 1),
     (3, 7, 1), (0, 8, 1), (0, 10, 1), (0, 12, 1), (1, 9, 1), (1, 11, 1), (1, 13, 1), (8, 9, 1),
     (8, 10, 1), (8, 11, 1), (8, 12, 1), (8, 13, 1), (9, 10, 1), (9, 11, 1), (9, 12, 1), (9, 13, 1),
     (10, 11, 1), (10, 12, 1), (10, 13, 1), (11, 12, 1), (11, 13, 1), (12, 13, 1)]
 
-/-- The graph of `louvain_unweighted`. -/
+/-- The graph of `louvain_unweighted_direct`. -/
 def unweightedExample : SimpleGraph (Fin 14) where
   Adj u v := u ≠ v ∧ edgeWeight unweightedEdges u v = 1
   symm.symm _ _ h := ⟨h.1.symm, (edgeWeight_comm _ _ _).trans h.2⟩
@@ -381,7 +515,7 @@ theorem weight_unweightedExample {u v : Fin 14} (h : u ≠ v) :
   rw [h1]
   rcases key u v with h2 | h2 <;> simp [SimpleGraph.mem_edgeSet, unweightedExample, h, h2]
 
-/-- The excesses of the graph of `louvain_unweighted`, times `8`. -/
+/-- The excesses of the graph of `louvain_unweighted_direct`, times `8`. -/
 def unweightedExcess : ℕ → ℕ → ℤ := scaledExcess 8 (edgeWeight unweightedEdges) fun _ => 1
 
 theorem unweightedModel : Model (unweighted unweightedExample) (1 / 8) (.refl _) unweightedExcess
@@ -392,14 +526,11 @@ theorem unweightedModel : Model (unweighted unweightedExample) (1 / 8) (.refl _)
 /-- The partition into nodes 2 to 7 and the other nodes. -/
 def unweightedLabels (u : ℕ) : ℕ := [9, 9, 1, 1, 1, 1, 1, 1, 9, 9, 9, 9, 9, 9].getD u 0
 
-/-- **Disconnected communities in an unweighted graph** (`louvain-unweighted`).
-
-Departure from the paper: the paper takes the graph of Appendix B as an aggregate graph of an
-unweighted graph. The nodes of an aggregate graph have sizes, and an edge of weight `2` needs a node
-of size at least `2`, while the computations of Appendix B are for nodes of size `1`. This graph has
-two nodes, 0 and 1, in the place of node 0 of Appendix B, and `γ = 1/8`; the algorithm runs on it
-directly. -/
-theorem louvain_unweighted : ∃ (H : SimpleGraph (Fin 14)) (_ : DecidableRel H.Adj)
+/-- An unweighted graph on 14 nodes for which the Louvain algorithm returns a disconnected
+community, with `γ = 1/8`: nodes 0 and 1 take the place of node 0 of Appendix B, and the algorithm
+runs on the graph directly, without an aggregate graph. `louvain_unweighted` follows the paper's
+argument, on a larger graph. -/
+theorem louvain_unweighted_direct : ∃ (H : SimpleGraph (Fin 14)) (_ : DecidableRel H.Adj)
     (P : Partition (Fin 14)), LouvainIteration (1 / 8) (unweighted H) ⊥ P ∧
       ∃ C ∈ P.parts, ¬ IsConnected (unweighted H) C := by
   have hL : ∀ i : Fin 14, unweightedLabels i < 14 := by decide +kernel

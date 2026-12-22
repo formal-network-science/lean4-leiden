@@ -1,14 +1,16 @@
 module
 
+public import Leiden.Basic.Order.EventuallyConst
 public import Leiden.Guarantees.StableIteration
 
 /-! # The guarantees of the Louvain algorithm
 
 `MoveNodes` returns a node optimal partition (`MoveNodes.nodeOptimal`), so each iteration of the
 Louvain algorithm returns a `γ`-separated partition (`louvain_separated`). A stable partition is
-node optimal (`louvain_nodeOptimal`) and stays stable (`louvain_stable`). Aggregation never splits a
-community (`LouvainIteration.exists_le`), which is why a disconnected community is not repaired.
-From every partition the algorithm can stop (`exists_moveNodes`, `exists_louvainIteration`). -/
+node optimal (`louvain_nodeOptimal`) and stays stable (`louvain_stable`), and the iterations reach
+one (`louvain_converges`). Aggregation never splits a community (`LouvainIteration.exists_le`),
+which is why a disconnected community is not repaired. From every partition the algorithm can stop
+(`exists_moveNodes`, `exists_louvainIteration`). -/
 
 @[expose] public section
 
@@ -237,6 +239,17 @@ theorem louvain_stable {P : Partition V} (h : LouvainIteration γ G P P) {X : �
   | zero => exact h0
   | succ t ih =>
     exact (louvainIteration_iff_eq (louvain_nodeOptimal h) (louvain_separated h)).1 (ih ▸ hX t)
+
+/-- **Iterating the Louvain algorithm ends in a stable partition** (`louvain-converges`), in which
+no two communities should be merged and no node should be moved, whatever the choices of the
+iterations. The argument is that of Lemma 8. -/
+theorem louvain_converges {X : ℕ → Partition V}
+    (hX : ∀ t, LouvainIteration γ G (X t) (X (t + 1))) :
+    ∃ τ, (∀ t ≥ τ, X t = X τ) ∧ Separated G γ (X τ) ∧ NodeOptimal G γ (X τ) := by
+  obtain ⟨τ, h⟩ := exists_forall_ge_eq_of_eq_or_lt fun t => (hX t).eq_or_lt
+  have h1 : LouvainIteration γ G (X τ) (X τ) := by
+    simpa only [h (τ + 1) (Nat.le_succ τ)] using hX τ
+  exact ⟨τ, h, louvain_separated h1, louvain_nodeOptimal h1⟩
 
 /-- **The Louvain algorithm cannot split a community after the first aggregation**
 (`louvain-no-repair`): its result is coarser than the partition of its first local moving phase. -/

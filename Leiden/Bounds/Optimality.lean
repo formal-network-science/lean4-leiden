@@ -213,9 +213,9 @@ theorem quality_unweighted_bot (H : SimpleGraph V) [DecidableRel H.Adj] :
 
 /-- The argument of Theorem 14, for any graph `G` and factor `c ≥ 0`, with a graph `G'` on the same
 nodes: when `E(u, v) - γ ‖u‖ ‖v‖ ≤ c E'(u, v)` for all pairs of distinct nodes, where `E'` counts
-the edges of `G'`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition
-`P` by at most `c` times the weight of the edges of `G'` between the communities of `P`. The proof
-does not use that `Pstar` is optimal. -/
+the edges of `G'`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense
+partition `P` by at most `c` times the weight of the edges of `G'` between the communities of `P`.
+The proof does not use that `Pstar` is optimal. -/
 theorem bound_of_le {G' : Graph V} {c : ℝ} (hc : 0 ≤ c)
     (hG : ∀ u v, u ≠ v → G.weight s(u, v) - γ * (G.size u * G.size v) ≤ c * G'.weight s(u, v))
     {P Pstar : Partition V} (hP : UniformlyDense G γ P) :

@@ -36,6 +36,7 @@ louvain-separated	text (App. D.1)	1	move-nodes-optimal
 louvain-strict	text (App. D.2)	1	
 louvain-node-optimal	text (App. D.2)	0	
 louvain-stable	text (App. D.2)	1	louvain-separated,louvain-node-optimal
+louvain-converges	text (Sec. II.A)	0	
 louvain-no-repair	text (Sec. II.A, App. B)	0	
 reach-any	text (App. C)	0	
 thm:optimal_seq	theorem	1	

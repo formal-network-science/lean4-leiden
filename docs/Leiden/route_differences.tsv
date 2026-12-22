@@ -16,4 +16,4 @@ louvain-guarantees-fail	+louvain-stable	the last part of Table 1 is about all la
 louvain-guarantees-fail	+subpartition-connected	the empty cells for the stronger properties follow from the one for gamma-connectivity by the implications of Appendix D
 louvain-guarantees-fail	+uniform-subpartition	the same implications
 louvain-guarantees-fail	+subset-optimal-uniform	the same implications
-louvain-unweighted	-example-louvain	departure from the paper: the graph of the example is not an aggregate graph of an unweighted graph with nodes of size 1, for which Appendix B computes; the proof runs the algorithm on an unweighted graph in which two nodes replace node 0
+louvain-unweighted	-example-louvain	the run of the example is proved for every graph with its excesses (example_run), and gives both example-louvain, on the example itself, and this result, on the aggregate graph
