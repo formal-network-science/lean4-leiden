@@ -30,7 +30,7 @@ theorem quality_cpm (w : Sym2 V → ℝ) (hw : ∀ e, 0 ≤ w e) (γ : ℝ) (P :
   rw [Graph.quality]
   exact sum_congr rfl fun C _ => by rw [h, Nat.cast_choose_two]
 
-set_option linter.unusedSectionVars false in
+omit [Fintype V] [DecidableEq V] in
 /-- For the Constant Potts Model, the recursive size of a set of nodes is its number of nodes. -/
 theorem setSize_cpm (w : Sym2 V → ℝ) (hw : ∀ e, 0 ≤ w e) (C : Finset V) :
     (cpm w hw).setSize C = #C := by

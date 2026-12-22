@@ -7,7 +7,8 @@ public import Leiden.Guarantees.Asymptotic
 The difference of quality of two partitions in terms of their intersection (Lemma 13,
 `lemma13`), and the bound on the quality of an optimal partition that a uniformly `γ`-dense
 partition gives (Theorem 14, `theorem14`), with its versions for weighted graphs and for
-modularity, and one that holds for every resolution (`bound_gains`). The intersection `P₁ ⊓ P₂` is
+modularity, and one that holds for every resolution (`bound_gains`); and the least quality of a
+uniformly `γ`-dense partition (`isLeast_quality_uniformlyDense`). The intersection `P₁ ⊓ P₂` is
 Mathlib's infimum of partitions. -/
 
 @[expose] public section
@@ -172,9 +173,47 @@ private theorem sum_excess_nonneg {R P : Partition V} (h : R ≤ P) (hP : Unifor
   rw [← h1]
   exact sub_nonneg.2 (uniformlyDense_iff.1 hP C hC S (mem_filter.1 hS).2)
 
+/-- Dividing the communities of a uniformly `γ`-dense partition does not increase the quality. -/
+theorem UniformlyDense.quality_le_of_le {R P : Partition V} (hP : UniformlyDense G γ P)
+    (h : R ≤ P) : G.quality γ R ≤ G.quality γ P := by
+  rw [G.quality_eq_of_le γ h]
+  exact le_add_of_nonneg_right
+    (mul_nonneg (by norm_num) (sum_nonneg fun C hC => sum_excess_nonneg h hP hC))
+
+/-- The partition into single nodes is uniformly `γ`-dense. -/
+theorem uniformlyDense_bot : UniformlyDense G γ (⊥ : Partition V) := by
+  refine uniformlyDense_iff.2 fun C hC S hS => ?_
+  obtain ⟨v, -, rfl⟩ := Finpartition.mem_bot_iff.1 hC
+  rcases subset_singleton_iff.1 hS with rfl | rfl <;> simp [Graph.setSize]
+
+/-- **The least quality of a uniformly `γ`-dense partition** is that of the partition into single
+nodes, for every graph. For an unweighted graph and the Constant Potts Model it is `0`
+(`quality_unweighted_bot`). The end of Appendix E asks for an a priori bound on this least
+quality. -/
+theorem isLeast_quality_uniformlyDense (G : Graph V) (γ : ℝ) :
+    IsLeast {q | ∃ P : Partition V, UniformlyDense G γ P ∧ G.quality γ P = q} (G.quality γ ⊥) :=
+  ⟨⟨⊥, uniformlyDense_bot, rfl⟩, by
+    rintro _ ⟨P, hP, rfl⟩
+    exact hP.quality_le_of_le bot_le⟩
+
+/-- For an unweighted graph and the Constant Potts Model, the partition into single nodes has
+quality `0`. -/
+theorem quality_unweighted_bot (H : SimpleGraph V) [DecidableRel H.Adj] :
+    (unweighted H).quality γ ⊥ = 0 := by
+  rw [Graph.quality]
+  refine sum_eq_zero fun C hC => ?_
+  obtain ⟨v, -, rfl⟩ := Finpartition.mem_bot_iff.1 hC
+  have h : (unweighted H).edges {v} {v} = 0 := by
+    refine sum_eq_zero fun e he => ?_
+    obtain ⟨a, ha, b, hb, rfl⟩ := (mem_filter.1 he).2
+    rw [mem_singleton.1 ha, mem_singleton.1 hb]
+    simp [unweighted, cpm]
+  rw [h]
+  simp [Graph.setSize, unweighted, cpm]
+
 /-- The argument of Theorem 14, for any graph `G` and factor `c ≥ 0`, with a graph `G'` on the same
-nodes: when `E(u, v) - γ ‖u‖ ‖v‖ ≤ c E'(u, v)` for all pairs of distinct nodes, where `E'` counts the
-edges of `G'`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition
+nodes: when `E(u, v) - γ ‖u‖ ‖v‖ ≤ c E'(u, v)` for all pairs of distinct nodes, where `E'` counts
+the edges of `G'`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition
 `P` by at most `c` times the weight of the edges of `G'` between the communities of `P`. The proof
 does not use that `Pstar` is optimal. -/
 theorem bound_of_le {G' : Graph V} {c : ℝ} (hc : 0 ≤ c)
