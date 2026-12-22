@@ -1,0 +1,80 @@
+# label	environment	proved	cited statements
+# The rows of the numbered results come from route_check.py extract. The other rows were written by
+# hand from the TeX source: equations, and claims made in running text, with labels of our own, each
+# named in the docstring of its Lean result. proved = 1 when the paper argues for the claim, 0 when it
+# states it without an argument.
+eq:CPM	equation	1	
+quality-aggregate	text (App. A)	0	
+disconnected-gain	text (App. A)	0	
+split-components	text (App. A)	1	disconnected-gain
+recursive-size	text (App. A)	0	
+recursive-size-example	example (App. A)	1	
+eq:modularity	equation (App. A)	0	
+modularity-aggregate	text (App. A)	0	
+resolution-monotone	text (Introduction)	0	
+resolution-communities	text (Introduction)	0	
+resolution-threshold	text (Introduction)	0	
+fast-first-visit	text (Sec. III)	0	
+merge-likely	text (Sec. III)	0	
+split-gain	text (Sec. IV.A)	0	
+split-tie	text (Sec. IV.A)	0	
+example-benefits	example (App. B)	1	
+example-louvain	example (App. B)	1	
+louvain-disconnected	text (Sec. II.A, App. B)	1	example-louvain
+example-split	text (Sec. II.A)	0	
+louvain-guarantees-fail	table (Table 1)	0	example-louvain
+louvain-badly-connected	text (Sec. II.A)	0	example-louvain
+louvain-iterated	text (Sec. II.A)	0	
+louvain-unweighted	text (App. B)	0	
+louvain-modularity	text (App. B)	0	
+move-nodes-optimal	text (App. D.1)	0	
+louvain-separated	text (App. D.1)	1	move-nodes-optimal
+louvain-strict	text (App. D.2)	0	
+louvain-node-optimal	text (App. D.2)	0	
+louvain-stable	text (App. D.2)	1	louvain-separated,louvain-node-optimal
+louvain-no-repair	text (Sec. II.A, App. B)	0	
+reach-any	text (App. C)	0	
+thm:optimal_seq	theorem	1	
+greedy-non-decreasing	text (App. C)	0	
+greedy-unreachable	example (App. C)	1	
+subset-optimal-not-optimal	example (App. D)	0	greedy-unreachable
+greedy-modularity	text (App. C)	0	
+uniform-density-edges	equation (App. D)	0	
+subset-optimal-uniform	text (App. D)	0	
+subset-optimal-node	text (App. D)	0	
+subset-optimal-separated	text (App. D)	0	
+uniform-subpartition	text (App. D)	0	
+subpartition-connected	text (App. D)	0	
+subpartition-node	text (App. D)	0	
+subpartition-not-node	text (App. D)	0	
+connected-ordinary	text (App. D)	0	
+connected-not-gamma	text (App. D)	0	
+optimal-subset-optimal	text (App. D)	0	
+lem:move_nodes_fast1	lemma	1	
+lem:move_nodes_fast2	lemma	1	lem:move_nodes_fast1
+fast-not-optimal	text (App. D.1)	0	
+thm:gamma_separation	theorem	1	lem:move_nodes_fast2
+thm:gamma_connectedness	theorem	1	
+leiden-connected	text (Sec. III.A)	1	thm:gamma_connectedness,connected-ordinary
+strict-improvement	text (App. D.2)	1	
+thm:subpartition_gamma_density	theorem	1	strict-improvement
+thm:node_optimality	theorem	1	strict-improvement
+stable-improvable	text (App. D.3)	0	
+lem:convergence	lemma	1	strict-improvement
+lem:minimal_non_optimal_subset	lemma	1	
+lem:find_optimal	lemma	1	lem:minimal_non_optimal_subset,thm:optimal_seq
+thm:subset_optimality	theorem	1	lem:find_optimal
+cor:uniform	corollary	1	thm:subset_optimality,subset-optimal-uniform
+law-support	text (App. D)	0	
+leiden-stops	text (App. D.3)	0	
+leiden-converges	text (Sec. III.A, App. D.3)	1	lem:convergence,thm:subset_optimality
+def:intersection	definition	0	
+not-together	text (App. E)	1	
+lem:diff_partition	lemma	1	not-together
+thm:bound_external_edges	theorem	1	lem:diff_partition
+bound-fails	text (App. E)	0	
+eq:bound_weighted	equation	0	
+bound-modularity	equation (App. E)	0	
+trivial-bound	text (App. E)	0	
+bound-missing-links	text (App. E)	1	thm:bound_external_edges
+bound-stable	text (Introduction)	1	cor:uniform,thm:bound_external_edges
