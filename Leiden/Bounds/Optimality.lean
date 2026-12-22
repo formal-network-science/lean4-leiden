@@ -7,7 +7,8 @@ public import Leiden.Guarantees.Asymptotic
 The difference of quality of two partitions in terms of their intersection (Lemma 13,
 `lemma13`), and the bound on the quality of an optimal partition that a uniformly `γ`-dense
 partition gives (Theorem 14, `theorem14`), with its versions for weighted graphs and for
-modularity. The intersection `P₁ ⊓ P₂` is Mathlib's infimum of partitions. -/
+modularity, and one that holds for every resolution (`bound_gains`). The intersection `P₁ ⊓ P₂` is
+Mathlib's infimum of partitions. -/
 
 @[expose] public section
 
@@ -171,43 +172,41 @@ private theorem sum_excess_nonneg {R P : Partition V} (h : R ≤ P) (hP : Unifor
   rw [← h1]
   exact sub_nonneg.2 (uniformlyDense_iff.1 hP C hC S (mem_filter.1 hS).2)
 
-/-- The bound in its general form: when `E(u, v) ≤ w ‖u‖ ‖v‖` for all pairs of distinct nodes, and
-`0 ≤ γ ≤ w`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition
-`P` by at most `1 - γ / w` times the weight of the edges between the communities of `P`. The proof
+/-- The argument of Theorem 14, for any graph `G` and factor `c ≥ 0`, with a graph `G'` on the same
+nodes: when `E(u, v) - γ ‖u‖ ‖v‖ ≤ c E'(u, v)` for all pairs of distinct nodes, where `E'` counts the
+edges of `G'`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition
+`P` by at most `c` times the weight of the edges of `G'` between the communities of `P`. The proof
 does not use that `Pstar` is optimal. -/
-theorem bound_general {w : ℝ} (hγ : 0 ≤ γ) (hw : 0 < w) (hγw : γ ≤ w)
-    (hG : ∀ u v, u ≠ v → G.weight s(u, v) ≤ w * (G.size u * G.size v)) {P Pstar : Partition V}
-    (hP : UniformlyDense G γ P) :
+theorem bound_of_le {G' : Graph V} {c : ℝ} (hc : 0 ≤ c)
+    (hG : ∀ u v, u ≠ v → G.weight s(u, v) - γ * (G.size u * G.size v) ≤ c * G'.weight s(u, v))
+    {P Pstar : Partition V} (hP : UniformlyDense G γ P) :
     G.quality γ Pstar - G.quality γ P ≤
-      (1 - γ / w) * (1 / 2 * ∑ x ∈ P.parts.offDiag, G.edges x.1 x.2) := by
+      c * (1 / 2 * ∑ x ∈ P.parts.offDiag, G'.edges x.1 x.2) := by
   classical
-  have hw1 : 0 ≤ 1 - γ / w := sub_nonneg.2 ((div_le_one hw).2 hγw)
   have hle : P ⊓ Pstar ≤ P := inf_le_left
-  -- `E(S, R) - γ ‖S‖ ‖R‖ ≤ (1 - γ / w) E(S, R)`
+  -- `E(S, R) - γ ‖S‖ ‖R‖ ≤ c E'(S, R)`
   have hSR : ∀ S R, Disjoint S R →
-      G.edges S R - γ * (G.setSize S * G.setSize R) ≤ (1 - γ / w) * G.edges S R := by
+      G.edges S R - γ * (G.setSize S * G.setSize R) ≤ c * G'.edges S R := by
     intro S R hd
-    have h1 : G.edges S R ≤ w * (G.setSize S * G.setSize R) := by
-      rw [G.edges_eq_sum hd, Graph.setSize, Graph.setSize, sum_mul_sum, mul_sum]
-      refine sum_le_sum fun u hu => ?_
-      rw [mul_sum]
-      exact sum_le_sum fun v hv => hG u v fun e => disjoint_left.1 hd hu (e ▸ hv)
-    have h2 := mul_le_mul_of_nonneg_left h1 (div_nonneg hγ hw.le)
-    rw [← mul_assoc, div_mul_cancel₀ _ hw.ne'] at h2
-    linarith
+    have h1 := G.excess_eq_sum γ hd
+    rw [Graph.excess] at h1
+    rw [h1, G'.edges_eq_sum hd, mul_sum]
+    refine sum_le_sum fun u hu => ?_
+    rw [mul_sum]
+    exact sum_le_sum fun v hv => hG u v fun e => disjoint_left.1 hd hu (e ▸ hv)
   -- the pairs together in `Pstar`
   have hstar : ∑ x ∈ (P ⊓ Pstar).parts ×ˢ (P ⊓ Pstar).parts with Together Pstar x.1 x.2 ∧ x.1 ≠ x.2,
       (G.edges x.1 x.2 - γ * (G.setSize x.1 * G.setSize x.2)) ≤
-      (1 - γ / w) * ∑ x ∈ P.parts.offDiag, G.edges x.1 x.2 := by
+      c * ∑ x ∈ P.parts.offDiag, G'.edges x.1 x.2 := by
     refine (sum_le_sum fun x hx => hSR x.1 x.2 ?_).trans ?_
     · obtain ⟨h1, -, h2⟩ := mem_filter.1 hx
       exact disjoint_of_ne _ (mem_product.1 h1).1 (mem_product.1 h1).2 h2
     rw [← mul_sum]
-    refine mul_le_mul_of_nonneg_left ?_ hw1
+    refine mul_le_mul_of_nonneg_left ?_ hc
     rw [sum_filter, sum_product, ← sum_parts_of_le hle, sum_edges_offDiag]
     refine sum_le_sum fun C hC => ?_
     refine le_of_eq_of_le (sum_congr rfl fun S _ => (sum_filter _ _).symm)
-      (sum_edges_le G hle hC _ fun S hS T hT => ?_)
+      (sum_edges_le G' hle hC _ fun S hS T hT => ?_)
     obtain ⟨hT, h1, h2⟩ := mem_filter.1 hT
     exact ⟨hT, fun h => not_together_both hS hT h2 h h1⟩
   -- the pairs together in `P`
@@ -219,6 +218,45 @@ theorem bound_general {w : ℝ} (hγ : 0 ≤ γ) (hw : 0 < w) (hγw : γ ≤ w)
     exact this ▸ sum_nonneg fun C hC => sum_excess_nonneg hle hP hC
   have h13 := lemma13 G γ P Pstar
   linarith
+
+/-- The bound in its general form: when `E(u, v) ≤ w ‖u‖ ‖v‖` for all pairs of distinct nodes, and
+`0 ≤ γ ≤ w`, the quality of any partition `Pstar` exceeds that of a uniformly `γ`-dense partition
+`P` by at most `1 - γ / w` times the weight of the edges between the communities of `P`. -/
+theorem bound_general {w : ℝ} (hγ : 0 ≤ γ) (hw : 0 < w) (hγw : γ ≤ w)
+    (hG : ∀ u v, u ≠ v → G.weight s(u, v) ≤ w * (G.size u * G.size v)) {P Pstar : Partition V}
+    (hP : UniformlyDense G γ P) :
+    G.quality γ Pstar - G.quality γ P ≤
+      (1 - γ / w) * (1 / 2 * ∑ x ∈ P.parts.offDiag, G.edges x.1 x.2) := by
+  refine bound_of_le (sub_nonneg.2 ((div_le_one hw).2 hγw)) (fun u v h => ?_) hP
+  have h2 := mul_le_mul_of_nonneg_left (hG u v h) (div_nonneg hγ hw.le)
+  rw [← mul_assoc, div_mul_cancel₀ _ hw.ne'] at h2
+  linarith
+
+/-- The graph of the gains of the pairs of nodes, `max(0, E(u, v) - γ ‖u‖ ‖v‖)`. -/
+def Graph.gains (G : Graph V) (γ : ℝ) : Graph V where
+  weight := Sym2.lift ⟨fun u v => max 0 (G.weight s(u, v) - γ * (G.size u * G.size v)),
+    fun u v => by dsimp only; rw [Sym2.eq_swap, mul_comm (G.size u)]⟩
+  size _ := 1
+  weight_nonneg e := by induction e with | _ u v => exact le_max_left _ _
+  size_nonneg _ := zero_le_one
+  size_pos_of_edge _ _ _ _ := one_pos
+
+/-- **A bound for every resolution**: the quality of any partition exceeds that of a uniformly
+`γ`-dense partition `P` by at most the sum of `max(0, E(u, v) - γ ‖u‖ ‖v‖)` over the pairs of nodes
+in different communities of `P`. For an unweighted graph and `γ ≤ 1` this is the bound of
+Theorem 14; for a weighted graph it is at most that of `bound_weighted`. It holds for every `γ`, by
+the argument of Theorem 14. -/
+theorem bound_gains {P : Partition V} (hP : UniformlyDense G γ P) (Q : Partition V) :
+    G.quality γ Q - G.quality γ P ≤
+      1 / 2 * ∑ x ∈ P.parts.offDiag, ∑ u ∈ x.1, ∑ v ∈ x.2,
+        max 0 (G.weight s(u, v) - γ * (G.size u * G.size v)) := by
+  have h := bound_of_le (G' := G.gains γ) (Pstar := Q) zero_le_one
+    (fun u v _ => by rw [one_mul]; exact le_max_right _ _) hP
+  rw [one_mul] at h
+  refine h.trans_eq (congrArg _ (sum_congr rfl fun x hx => ?_))
+  obtain ⟨hC, hD, hCD⟩ := mem_offDiag.1 hx
+  rw [Graph.edges_eq_sum _ (disjoint_of_ne _ hC hD hCD)]
+  rfl
 
 omit [Fintype V] [DecidableEq V] in
 private theorem weight_unweighted_le (H : SimpleGraph V) [DecidableRel H.Adj] (e : Sym2 V) :

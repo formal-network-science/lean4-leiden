@@ -67,7 +67,8 @@ imports only Lean and Mathlib.
 - `leidenLaw_ne_zero_iff`, `sum_leidenLaw`: the probabilities are those of the possible outputs, and
   add up to `1`: an iteration stops with probability one. `exists_isLeidenProcess`,
   `leiden_converges`: the successive partitions, as a random process, are almost surely constant
-  from some iteration on, at a subset optimal partition.
+  from some iteration on, at a subset optimal partition. They hold for every real `θ`; the paper
+  asks for `θ > 0`.
 - `theorem14`: the quality of an optimal partition of an unweighted graph exceeds that of a
   uniformly `γ`-dense partition by at most `1 - γ` times the number of edges between the communities
   of the latter, for `0 < γ ≤ 1`. The paper does not state `γ ≤ 1`; for one edge and `γ = 2` the

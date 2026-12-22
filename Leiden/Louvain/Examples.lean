@@ -195,7 +195,7 @@ theorem louvain_guarantees_fail :
   have h' : LouvainIteration (1 / 7) (exampleGraph 0 le_rfl) examplePartition examplePartition :=
     (louvainIteration_iff_eq (example_nodeOptimal le_rfl (by norm_num)) (louvain_separated h)).2 rfl
   have h1 : ¬ ∀ C ∈ examplePartition.parts, ConnectedSet (exampleGraph 0 le_rfl) (1 / 7) C :=
-    fun hC => example_not_isConnected
+    fun hC => louvain_disconnected.2.2
       ((hC _ mem_examplePartition).isConnected (fun _ => one_pos) (by norm_num))
   have h2 : ¬ ∀ C ∈ examplePartition.parts,
       SubpartitionDenseSet (exampleGraph 0 le_rfl) (1 / 7) examplePartition C :=
@@ -392,7 +392,13 @@ theorem unweightedModel : Model (unweighted unweightedExample) (1 / 8) (.refl _)
 /-- The partition into nodes 2 to 7 and the other nodes. -/
 def unweightedLabels (u : ℕ) : ℕ := [9, 9, 1, 1, 1, 1, 1, 1, 9, 9, 9, 9, 9, 9].getD u 0
 
-/-- **Disconnected communities in an unweighted graph** (`louvain-unweighted`). -/
+/-- **Disconnected communities in an unweighted graph** (`louvain-unweighted`).
+
+Departure from the paper: the paper takes the graph of Appendix B as an aggregate graph of an
+unweighted graph. The nodes of an aggregate graph have sizes, and an edge of weight `2` needs a node
+of size at least `2`, while the computations of Appendix B are for nodes of size `1`. This graph has
+two nodes, 0 and 1, in the place of node 0 of Appendix B, and `γ = 1/8`; the algorithm runs on it
+directly. -/
 theorem louvain_unweighted : ∃ (H : SimpleGraph (Fin 14)) (_ : DecidableRel H.Adj)
     (P : Partition (Fin 14)), LouvainIteration (1 / 8) (unweighted H) ⊥ P ∧
       ∃ C ∈ P.parts, ¬ IsConnected (unweighted H) C := by

@@ -127,7 +127,8 @@ theorem split_community (hγ : 0 < γ) {P : Partition V} {C : Finset V} (hC : C 
   linarith
 
 /-- **The split may leave the quality unchanged** (`split-tie`): for two nodes joined by an edge and
-`γ = 1`, the Leiden algorithm returns two communities, as good as one. -/
+`γ = 1`, the Leiden algorithm returns two communities, as good as one. The paper speaks of
+modularity; the example is for the Constant Potts Model. -/
 theorem split_tie [DecidableRel (⊤ : SimpleGraph (Fin 2)).Adj] :
     LeidenIteration 1 (unweighted (⊤ : SimpleGraph (Fin 2))) ⊥ ⊥ ∧
       ∀ P : Partition (Fin 2), (unweighted (⊤ : SimpleGraph (Fin 2))).quality 1 P =

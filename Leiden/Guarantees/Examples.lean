@@ -369,7 +369,8 @@ theorem stable_improvable : ∃ P P' : Partition (Fin 4), #P.parts = 1 ∧
 
 /-- **When the Leiden algorithm finds no subcommunities, splitting may still increase the quality**
 (`split-missed`): on the path 3, 0, 2, 1 for `γ = 3/10`, it may return one community from single
-nodes, in a first iteration and in a stable second one, although another partition is better. -/
+nodes, in a first iteration and in a stable second one, although another partition is better. The
+paper says it for modularity; the example is for the Constant Potts Model. -/
 theorem split_missed : ∃ P Q : Partition (Fin 4), #P.parts = 1 ∧
     LeidenIteration (3 / 10) (unweighted path4) ⊥ P ∧
       LeidenIteration (3 / 10) (unweighted path4) P P ∧

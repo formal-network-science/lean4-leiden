@@ -114,7 +114,8 @@ theorem theorem5 {P P' : Partition V} (h : LeidenIteration γ G P P') :
   Leiden.theorem5 h
 
 /-- **The communities found by the Leiden algorithm are connected** (`leiden-connected`), whatever
-the partition it starts from. -/
+the partition it starts from, when every node has a positive size: for modularity, when no node is
+isolated. -/
 theorem leiden_isConnected (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) {P P' : Partition V}
     (h : LeidenIteration γ G P P') : ∀ C ∈ P'.parts, IsConnected G C :=
   Leiden.leiden_isConnected hpos hγ h

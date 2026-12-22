@@ -42,6 +42,12 @@ theorem setSize_aggregate_cpm (w : Sym2 V → ℝ) (hw : ∀ e, 0 ≤ w e) (P : 
     (S : Finset P.parts) : ((cpm w hw).aggregate P).setSize S = #(flat S) := by
   rw [Graph.setSize_aggregate, setSize_cpm]
 
+/-- The recursive size of a partition is the sum of the sizes of its communities. -/
+theorem setSize_aggregate_univ (w : Sym2 V → ℝ) (hw : ∀ e, 0 ≤ w e) (P : Partition V) :
+    ((cpm w hw).aggregate P).setSize univ = ∑ C ∈ P.parts, (#C : ℝ) := by
+  rw [← sum_coe_sort P.parts fun C => (#C : ℝ)]
+  exact sum_congr rfl fun C _ => setSize_cpm w hw C
+
 /-- **The example of a recursive size** (`recursive-size-example`): for the partition
 `S = {{a, b}, {c}, {d, e, f}}`, `‖S‖ = 6`, `|S| = 3` and `flat(S) = {a, b, c, d, e, f}`. -/
 theorem recursiveSize_example (w : Sym2 (Fin 6) → ℝ) (hw : ∀ e, 0 ≤ w e) :
@@ -64,8 +70,10 @@ theorem recursiveSize_example (w : Sym2 (Fin 6) → ℝ) (hw : ∀ e, 0 ≤ w e)
   have hflat : flat (univ : Finset (partitionBy f).parts) = univ := by
     ext v; simp [mem_flat]
   refine ⟨partitionBy f, hP, ?_, ?_, ?_⟩
-  · rw [setSize_aggregate_cpm, hflat, card_univ, Fintype.card_fin]
-    norm_num
+  · -- `2 + 1 + 3`, the sum of the sizes of the communities
+    rw [setSize_aggregate_univ, hP, ← Nat.cast_sum]
+    exact congrArg Nat.cast (show ∑ C ∈ ({{0, 1}, {2}, {3, 4, 5}} : Finset (Finset (Fin 6))), #C =
+      2 + (1 + 3) by decide)
   · rw [hP]
     decide
   · rw [hflat]

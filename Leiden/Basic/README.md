@@ -1,9 +1,9 @@
 # General mathematics
 
-Lemmas that say nothing about network science, filed by field as Mathlib files them
-(`Combinatorics/`, `Probability/`, … in `Leiden/Basic/`) and named as Mathlib would name
-them, so that they can be contributed to Mathlib. They import only Mathlib.
+Lemmas that say nothing about network science, filed by field as Mathlib files them and named as
+Mathlib would name them. They import only Mathlib.
 
-Before adding one, search Mathlib and lean4-netsci (`NetworkScience/ForMathlib/`): a lemma that a
-second repository of the collection needs moves up the tree, to the lowest hub above both
-(lean4-netsci, docs/CONVENTIONS.md, Section 4).
+| Module | Contents |
+| --- | --- |
+| `Leiden.Basic.Combinatorics.FinpartitionSearch` | a search through all partitions of `Fin n` that the kernel can run: each partition is reached by its lists of labels, with the sum of integer gains over the pairs of nodes that it puts together (`Finpartition.Search.exists_of_search`). It decides the optimality of a partition in the examples |
+| `Leiden.Basic.Probability.MarkovChain` | the process of a Markov chain on a finite set, built from its transition law with Mathlib's product measures (`exists_markovChain`); a process that leaves each state outside a set with a positive probability is almost surely not constant, from some time on, at such a state (`ae_not_eventually_eq`) |

@@ -31,6 +31,7 @@ import all Leiden.Notation.Aggregate
 import all Leiden.Notation.Edges
 import all Leiden.Notation.Induce
 import all Leiden.Notation.Move
+import all Leiden.Notation.Multigraph
 import all Leiden.Notation.Quality
 import all Leiden.Probability.Convergence
 import all Leiden.Probability.Isomorphism
@@ -89,6 +90,7 @@ meta def externalResults : List (String × Name) :=
 /-- The claims of the paper, in the order of `docs/Leiden/paper_routes.tsv`. -/
 meta def paperResults : List (String × Name) :=
   [("eq:CPM", ``Leiden.quality_cpm),
+   ("aggregate-multigraph", ``Leiden.aggregate_multigraph),
    ("quality-aggregate", ``Leiden.Graph.quality_aggregate_bot),
    ("disconnected-gain", ``Leiden.Graph.delta_pos_of_disconnected),
    ("split-components", ``Leiden.Graph.quality_lt_splitComponents),

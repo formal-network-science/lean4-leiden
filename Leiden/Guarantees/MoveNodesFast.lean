@@ -350,7 +350,9 @@ theorem queue_invariant (hγ : 0 < γ) {P P' : Partition V} {l Q : List V} (hl :
 /-- **Lemma 2** (`lem:move_nodes_fast1`): at any point of `MoveNodesFast`, a node `v` is in the
 queue, or is alone in its community, or has an edge to the rest of its community. The paper does not
 state that the nodes have positive sizes: a node of size `0`, such as an isolated node for
-modularity, has no gain in leaving a community. -/
+modularity, has no gain in leaving a community. Nor does its proof say why a node `u` without an
+edge to `v` does not join `v` when `v` is alone, which would disconnect `v` from its community: the
+empty community is better for `u`, since `-γ ‖u‖ ‖v‖ < 0`. -/
 theorem lemma2 (hpos : ∀ v, 0 < G.size v) (hγ : 0 < γ) {P P' : Partition V}
     {l Q : List V} (hl : l ∈ orders univ)
     (h : Relation.ReflTransGen (FastStep G γ) (P, l) (P', Q)) (v : V) :
