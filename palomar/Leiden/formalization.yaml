@@ -301,4 +301,5 @@ alignment:
 
 acknowledgements: >-
   Mathlib (finite partitions, simple graphs, product measures). The multigraphs of the collection's
-  root library, lean4-netsci (NetworkScience).
+  root library, lean4-netsci (NetworkScience). The local moving phases of the hub's library,
+  lean4-netsci-community-detection (NetSciCommunityDetection).

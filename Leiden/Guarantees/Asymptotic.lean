@@ -1,6 +1,6 @@
 module
 
-public import Leiden.Basic.Order.EventuallyConst
+public import NetworkScience.ForMathlib.Order.EventuallyConst
 public import Leiden.Guarantees.StableIteration
 public import Leiden.Notation.Induce
 public import Leiden.Reachability.NonDecreasing

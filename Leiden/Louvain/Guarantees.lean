@@ -1,7 +1,8 @@
 module
 
-public import Leiden.Basic.Order.EventuallyConst
 public import Leiden.Guarantees.StableIteration
+public import NetSciCommunityDetection.LocalMoving
+public import NetworkScience.ForMathlib.Order.EventuallyConst
 
 /-! # The guarantees of the Louvain algorithm
 
@@ -14,7 +15,7 @@ which is why a disconnected community is not repaired. From every partition the 
 
 @[expose] public section
 
-open Finset
+open Finset NetSciCommunityDetection
 
 universe u
 
@@ -24,45 +25,41 @@ namespace Leiden
 
 variable {V : Type u} [Fintype V] [DecidableEq V] {G : Graph V} {γ : ℝ}
 
-/-- The visit of a node keeps the partition when no move of the node is a gain, and strictly
-increases the quality otherwise. -/
-theorem MoveStep.eq_or_lt {v : V} {P P' : Partition V} (h : MoveStep G γ v P P') :
-    (P' = P ∧ ∀ D ∈ insert ∅ P.parts, G.delta γ P {v} D ≤ 0) ∨
-      G.quality γ P < G.quality γ P' := by
-  obtain ⟨C, hC, ⟨h0, rfl⟩ | ⟨h0, rfl⟩⟩ := h
-  · exact Or.inr (sub_pos.1 h0)
-  · exact Or.inl ⟨rfl, fun D hD => ((mem_bestCommunities.1 hC).2 D hD).trans (not_lt.1 h0)⟩
+/-- The visits of the nodes are the turns of a local moving phase (`NetSciCommunityDetection`): the
+visit of a node keeps the partition when no move of the node is a gain, and strictly increases the
+quality otherwise. -/
+theorem isLocalMoving (G : Graph V) (γ : ℝ) : IsLocalMoving (MoveStep G γ)
+    (fun v P => ∀ D ∈ insert ∅ P.parts, G.delta γ P {v} D ≤ 0) (G.quality γ) where
+  exists_step v P := by
+    obtain ⟨C, hC⟩ := bestCommunities_nonempty (G := G) (γ := γ) P v
+    by_cases h : 0 < G.delta γ P {v} C
+    exacts [⟨_, C, hC, .inl ⟨h, rfl⟩⟩, ⟨_, C, hC, .inr ⟨h, rfl⟩⟩]
+  eq_of_opt := by
+    rintro v P _ ⟨C, hC, ⟨h0, -⟩ | ⟨-, rfl⟩⟩ h
+    exacts [absurd h0 (h C (mem_bestCommunities.1 hC).1).not_gt, rfl]
+  lt_of_not_opt := by
+    rintro v P _ ⟨C, hC, ⟨h0, rfl⟩ | ⟨h0, rfl⟩⟩ h
+    exacts [sub_pos.1 h0,
+      absurd (fun D hD => ((mem_bestCommunities.1 hC).2 D hD).trans (not_lt.1 h0)) h]
+
+theorem visit_eq_turns {α σ : Type*} (step : α → σ → σ → Prop) : visit step = Turns step := by
+  funext l
+  induction l with
+  | nil => rfl
+  | cons a l ih => funext s t; simp only [visit, Turns, ih]
 
 /-- A round of visits keeps the partition when no move of a visited node is a gain, and strictly
 increases the quality otherwise. -/
 theorem visit_moveStep_eq_or_lt {l : List V} {P P' : Partition V}
     (h : visit (MoveStep G γ) l P P') :
     (P' = P ∧ ∀ v ∈ l, ∀ D ∈ insert ∅ P.parts, G.delta γ P {v} D ≤ 0) ∨
-      G.quality γ P < G.quality γ P' := by
-  induction l generalizing P with
-  | nil => exact Or.inl ⟨h, by simp⟩
-  | cons v l ih =>
-    obtain ⟨P₁, h1, h2⟩ := h
-    rcases h1.eq_or_lt with ⟨rfl, hv⟩ | hlt
-    · rcases ih h2 with ⟨rfl, hl⟩ | hlt
-      · exact Or.inl ⟨rfl, List.forall_mem_cons.2 ⟨hv, hl⟩⟩
-      · exact Or.inr hlt
-    · rcases ih h2 with ⟨rfl, -⟩ | hlt'
-      · exact Or.inr hlt
-      · exact Or.inr (hlt.trans hlt')
+      G.quality γ P < G.quality γ P' :=
+  (isLocalMoving G γ).eq_or_lt (visit_eq_turns _ ▸ h)
 
 /-- From every partition, a round of visits has a possible output. -/
 theorem exists_visit_moveStep (G : Graph V) (γ : ℝ) (l : List V) (P : Partition V) :
-    ∃ P', visit (MoveStep G γ) l P P' := by
-  induction l generalizing P with
-  | nil => exact ⟨P, rfl⟩
-  | cons v l ih =>
-    obtain ⟨C, hC⟩ := bestCommunities_nonempty (G := G) (γ := γ) P v
-    by_cases h : 0 < G.delta γ P {v} C
-    · obtain ⟨P', hP'⟩ := ih (move P {v} C)
-      exact ⟨P', _, ⟨C, hC, Or.inl ⟨h, rfl⟩⟩, hP'⟩
-    · obtain ⟨P', hP'⟩ := ih P
-      exact ⟨P', _, ⟨C, hC, Or.inr ⟨h, rfl⟩⟩, hP'⟩
+    ∃ P', visit (MoveStep G γ) l P P' :=
+  visit_eq_turns (MoveStep G γ) ▸ (isLocalMoving G γ).exists_turns l P
 
 /-- **`MoveNodes` returns a node optimal partition** (`move-nodes-optimal`). -/
 theorem MoveNodes.nodeOptimal {P P' : Partition V} (h : MoveNodes G γ P P') :
@@ -91,14 +88,8 @@ theorem MoveNodes.of_visit {P P' P'' : Partition V} {l : List V} (hl : l ∈ ord
 
 theorem NodeOptimal.moveNodes_iff {P P' : Partition V} (h : NodeOptimal G γ P) :
     MoveNodes G γ P P' ↔ P' = P := by
-  have key : ∀ (l : List V) (P' : Partition V), visit (MoveStep G γ) l P P' → P' = P := by
-    intro l
-    induction l with
-    | nil => exact fun _ h => h
-    | cons v l ih =>
-      rintro P' ⟨P₁, ⟨C, hC, ⟨h0, -⟩ | ⟨-, rfl⟩⟩, h2⟩
-      · exact absurd h0 (h v C (mem_bestCommunities.1 hC).1).not_gt
-      · exact ih P' h2
+  have key (l : List V) (P' : Partition V) (h' : visit (MoveStep G γ) l P P') : P' = P :=
+    (isLocalMoving G γ).eq_of_forall_opt h (visit_eq_turns _ ▸ h')
   constructor
   · intro h'
     cases h' with

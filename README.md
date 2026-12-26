@@ -44,8 +44,8 @@ The theorems marked ★ are in the Challenge, [`palomar/Leiden/Challenge.lean`](
 | Appendix C | [`greedy_example`](Leiden/Reachability/Greedy.lean#L219) ★ | greedy moves do not always reach one |
 | Section II, Appendix B | [`louvain_disconnected`](Leiden/Louvain/Examples.lean#L169) ★, [`louvain_badlyConnected`](Leiden/Louvain/Examples.lean#L217) ★ | the Louvain algorithm may return a disconnected community, and connected ones held together as weakly as one wants |
 | Appendix B | [`louvain_unweighted`](Leiden/Louvain/Examples.lean#L446), [`louvain_modularity`](Leiden/Louvain/Examples.lean#L607) | the same for an unweighted graph, of which the example is an aggregate graph, and for modularity |
-| Appendix D | [`louvain_separated`](Leiden/Louvain/Guarantees.lean#L157) ★, [`louvain_nodeOptimal`](Leiden/Louvain/Guarantees.lean#L202) ★ | each iteration of the Louvain algorithm returns a partition of which no two communities can be merged with a gain, and a stable one is node optimal |
-| Section II | [`louvain_converges`](Leiden/Louvain/Guarantees.lean#L246) | iterating the Louvain algorithm ends in a stable partition |
+| Appendix D | [`louvain_separated`](Leiden/Louvain/Guarantees.lean#L148) ★, [`louvain_nodeOptimal`](Leiden/Louvain/Guarantees.lean#L193) ★ | each iteration of the Louvain algorithm returns a partition of which no two communities can be merged with a gain, and a stable one is node optimal |
+| Section II | [`louvain_converges`](Leiden/Louvain/Guarantees.lean#L237) | iterating the Louvain algorithm ends in a stable partition |
 | Theorem 4 | [`theorem4`](Leiden/Guarantees/EachIteration.lean#L47) ★ | each iteration of the Leiden algorithm returns a partition of which no two communities can be merged with a gain |
 | Theorem 5 | [`theorem5`](Leiden/Guarantees/EachIteration.lean#L123) ★, [`leiden_isConnected`](Leiden/Guarantees/EachIteration.lean#L131) ★ | its communities are `γ`-connected, and connected when every node has a positive size |
 | Theorems 6, 7 | [`theorem6`](Leiden/Guarantees/StableIteration.lean#L138) ★, [`theorem7`](Leiden/Guarantees/StableIteration.lean#L145) ★ | a partition that an iteration keeps is subpartition `γ`-dense and node optimal |
@@ -91,8 +91,8 @@ one step of Lemma 3, where the paper's step fails for nodes of size `0` ([`docs/
 | Library | Provides |
 | --- | --- |
 | Mathlib | finite partitions, simple graphs and their connectivity, product measures |
-| [lean4-netsci](https://github.com/formal-network-science/lean4-netsci) (`NetworkScience`) | the multigraphs and their quotients, to which the aggregate graphs are compared |
-| [lean4-netsci-community-detection](https://github.com/formal-network-science/lean4-netsci-community-detection) (`NetSciCommunityDetection`) | the library of the hub, which every paper of the hub requires |
+| [lean4-netsci](https://github.com/formal-network-science/lean4-netsci) (`NetworkScience`) | the multigraphs and their quotients, to which the aggregate graphs are compared, and the sequences in a finite type that stop changing, for the iterations |
+| [lean4-netsci-community-detection](https://github.com/formal-network-science/lean4-netsci-community-detection) (`NetSciCommunityDetection`) | local moving: rounds of strictly improving moves stop at a local optimum |
 
 ## Palomar
 

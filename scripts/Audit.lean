@@ -12,7 +12,6 @@ public meta import Lean.DocString
 --       (cd .lake/packages/$p && { [ ! -d $p ] || find $p -name '*.lean'; } && ls $p.lean)
 --     done; } | sed 's#^\./##; s/\.lean$//; s#/#.#g; s/^/import all /' | sort -u
 import all Leiden.Basic.Combinatorics.FinpartitionSearch
-import all Leiden.Basic.Order.EventuallyConst
 import all Leiden.Basic.Probability.MarkovChain
 import all Leiden.Bounds.Optimality
 import all Leiden.Bounds.Resolution
@@ -43,14 +42,28 @@ import all Leiden.Reachability.IntegerGains
 import all Leiden.Reachability.NonDecreasing
 import all Leiden.Solution
 import all NetSciCommunityDetection
+import all NetSciCommunityDetection.LocalMoving
 import all NetworkScience
+import all NetworkScience.ForMathlib.Algebra.BigOperators.DyadSum
 import all NetworkScience.ForMathlib.Algebra.BigOperators.FinPairs
 import all NetworkScience.ForMathlib.Algebra.BigOperators.Sym2
+import all NetworkScience.ForMathlib.Analysis.GeneralizedIterativeScaling
 import all NetworkScience.ForMathlib.Combinatorics.ClassCount
 import all NetworkScience.ForMathlib.Combinatorics.Pairing
+import all NetworkScience.ForMathlib.Combinatorics.SimpleGraph.SupEdge
+import all NetworkScience.ForMathlib.Combinatorics.SimpleGraph.Switching
+import all NetworkScience.ForMathlib.Data.Multiset.MapEq
+import all NetworkScience.ForMathlib.Data.Nat.DigitsUnique
+import all NetworkScience.ForMathlib.LinearAlgebra.Matrix.Irreducible
+import all NetworkScience.ForMathlib.LinearAlgebra.Matrix.Spectrum
 import all NetworkScience.ForMathlib.MeasureTheory.Integral.Dirichlet
+import all NetworkScience.ForMathlib.Order.EventuallyConst
+import all NetworkScience.ForMathlib.Probability.Binomial
+import all NetworkScience.ForMathlib.Probability.ChiSquared
+import all NetworkScience.ForMathlib.Probability.FiniteExponentialFamily
 import all NetworkScience.ForMathlib.Probability.Poisson
 import all NetworkScience.ForMathlib.Probability.PoissonSplitting
+import all NetworkScience.ForMathlib.Probability.SetBernoulli
 import all NetworkScience.Multigraph.Basic
 import all NetworkScience.Multigraph.Blocks
 import all NetworkScience.Multigraph.Configuration

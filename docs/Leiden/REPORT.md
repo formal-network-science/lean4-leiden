@@ -409,13 +409,13 @@ formal proofs: they use the same results, except for the differences recorded wi
 | Sec. II.A | `louvain-iterated` | [`louvain_iterated`](../../Leiden/Louvain/Examples.lean#L330) |
 | App. B | `louvain-unweighted` | [`louvain_unweighted`](../../Leiden/Louvain/Examples.lean#L446) |
 | App. B | `louvain-modularity` | [`louvain_modularity`](../../Leiden/Louvain/Examples.lean#L607) |
-| App. D.1 | `move-nodes-optimal` | [`MoveNodes.nodeOptimal`](../../Leiden/Louvain/Guarantees.lean#L68) |
-| App. D.1 | `louvain-separated` | [`louvain_separated`](../../Leiden/Louvain/Guarantees.lean#L157) |
-| App. D.2 | `louvain-strict` | [`LouvainIteration.eq_or_lt`](../../Leiden/Louvain/Guarantees.lean#L172) |
-| App. D.2 | `louvain-node-optimal` | [`louvain_nodeOptimal`](../../Leiden/Louvain/Guarantees.lean#L202) |
-| App. D.2 | `louvain-stable` | [`louvain_stable`](../../Leiden/Louvain/Guarantees.lean#L235) |
-| Sec. II.A | `louvain-converges` | [`louvain_converges`](../../Leiden/Louvain/Guarantees.lean#L246) |
-| Sec. II.A, App. B | `louvain-no-repair` | [`LouvainIteration.exists_le`](../../Leiden/Louvain/Guarantees.lean#L256) |
+| App. D.1 | `move-nodes-optimal` | [`MoveNodes.nodeOptimal`](../../Leiden/Louvain/Guarantees.lean#L65) |
+| App. D.1 | `louvain-separated` | [`louvain_separated`](../../Leiden/Louvain/Guarantees.lean#L148) |
+| App. D.2 | `louvain-strict` | [`LouvainIteration.eq_or_lt`](../../Leiden/Louvain/Guarantees.lean#L163) |
+| App. D.2 | `louvain-node-optimal` | [`louvain_nodeOptimal`](../../Leiden/Louvain/Guarantees.lean#L193) |
+| App. D.2 | `louvain-stable` | [`louvain_stable`](../../Leiden/Louvain/Guarantees.lean#L226) |
+| Sec. II.A | `louvain-converges` | [`louvain_converges`](../../Leiden/Louvain/Guarantees.lean#L237) |
+| Sec. II.A, App. B | `louvain-no-repair` | [`LouvainIteration.exists_le`](../../Leiden/Louvain/Guarantees.lean#L247) |
 | App. C | `reach-any` | [`exists_moveSequence`](../../Leiden/Reachability/NonDecreasing.lean#L142) |
 | Theorem 1 | `thm:optimal_seq` | [`theorem1`](../../Leiden/Reachability/NonDecreasing.lean#L154) |
 | App. C | `greedy-non-decreasing` | [`IsGreedySequence.quality_le`](../../Leiden/Reachability/Greedy.lean#L26) |
@@ -820,11 +820,9 @@ was found.
 
 - [`Leiden/Basic/`](../../Leiden/Basic) holds general developments that could go to Mathlib: a search through all
   partitions of `Fin n` that the kernel can run ([`Leiden.Basic.Combinatorics.FinpartitionSearch`](../../Leiden/Basic/Combinatorics/FinpartitionSearch.lean)),
-  which depends only on `Finpartition`, the construction of a Markov chain on a countable set with
+  which depends only on `Finpartition`, and the construction of a Markov chain on a countable set with
   given transition probabilities, with a criterion for not staying in a state
-  ([`Leiden.Basic.Probability.MarkovChain`](../../Leiden/Basic/Probability/MarkovChain.lean)), which depends on the product measures of Mathlib; and
-  the fact that a sequence in a finite type, in which each step keeps the element or strictly
-  increases a function of it, is constant from some index on ([`Leiden.Basic.Order.EventuallyConst`](../../Leiden/Basic/Order/EventuallyConst.lean)).
+  ([`Leiden.Basic.Probability.MarkovChain`](../../Leiden/Basic/Probability/MarkovChain.lean)), which depends on the product measures of Mathlib.
 - The definitions of the Louvain algorithm and of modularity here are those of this paper, for
   graphs with sizes. A formalization of Blondel et al. (2008) has the algorithm with its own
   conventions; a bridge between the two belongs in the library of the hub.
